@@ -120,3 +120,5 @@ ios/Pods/
 
 vendor/
 ios/.xcode.env.local
+
+ios/**/xcuserdata/
