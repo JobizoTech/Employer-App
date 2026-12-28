@@ -1,4 +1,4 @@
-package com.employerapp
+package com.ifanflex.employer
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
