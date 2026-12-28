@@ -119,3 +119,4 @@ ios/build/
 ios/Pods/
 
 vendor/
+ios/.xcode.env.local

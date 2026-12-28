@@ -1,4 +1,4 @@
-package com.employerapp
+package com.ifanflex.employer
 
 import android.app.Application
 import com.facebook.react.PackageList
