@@ -1,0 +1,69 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, radius, sizes } from '@/theme';
+import { AppText } from './AppText';
+import { Icon } from './Icon';
+
+type Props = {
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+};
+
+export function AppHeader({ title, subtitle, onBack }: Props) {
+  const { top } = useSafeAreaInsets();
+
+  return (
+    <View style={[styles.header, { paddingTop: top + 8 }]}>
+      <View style={styles.side}>
+        {onBack && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            onPress={onBack}
+            style={styles.back}
+          >
+            <Icon name="back" color={colors.onDark} />
+          </Pressable>
+        )}
+      </View>
+      <View style={styles.titles}>
+        <AppText
+          accessibilityRole="header"
+          size={18}
+          weight="bold"
+          color={colors.onDark}
+          center
+        >
+          {title}
+        </AppText>
+        {subtitle && (
+          <AppText size={12} weight="medium" color={colors.onDarkMuted} center>
+            {subtitle}
+          </AppText>
+        )}
+      </View>
+      <View style={styles.side} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingBottom: 16,
+    backgroundColor: colors.blue,
+    borderBottomLeftRadius: radius.header,
+    borderBottomRightRadius: radius.header,
+  },
+  side: { width: sizes.touch },
+  back: {
+    width: sizes.touch,
+    height: sizes.touch,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titles: { flex: 1, minHeight: sizes.touch, justifyContent: 'center' },
+});
