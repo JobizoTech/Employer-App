@@ -1,7 +1,14 @@
 import * as yup from 'yup';
 import { addDays, parseDate, todayISO } from '@/utils/date';
 import { MAX_DAYS_AHEAD, MAX_PROFESSIONALS, SHIFT_LIMITS } from '../constants';
-import { shiftDates } from '../shifts';
+import {
+  byStart,
+  formatDateTime,
+  overlaps,
+  shiftDates,
+  shiftStart,
+  type Shift,
+} from '../shifts';
 
 const limitsFor = (profession: string) => SHIFT_LIMITS[profession] ?? SHIFT_LIMITS.Doctor;
 
@@ -116,7 +123,44 @@ const scheduling = {
   }),
 };
 
-export const postJobSchema = yup.object({ ...professionalDetails, ...scheduling });
+const management = {
+  shifts: checked(
+    yup.array(yup.mixed<Shift>().required()).default([]).required(),
+    (shifts: Shift[]) => {
+      if (!shifts.length) {
+        return 'Add at least one shift';
+      }
+      const sorted = [...shifts].sort(byStart);
+      const clash = sorted.find((shift, index) =>
+        sorted.slice(0, index).some(earlier => overlaps(earlier, shift)),
+      );
+      if (clash) {
+        return `Two shifts overlap on ${formatDateTime(
+          shiftStart(clash),
+        )}. Edit or delete one.`;
+      }
+    },
+  ),
+  // Not shown on screen: what the list was generated from, and if it was edited.
+  generatedFrom: yup.string().default('').required(),
+  shiftsEdited: yup.boolean().default(false).required(),
+};
+
+export const postJobSchema = yup.object({
+  ...professionalDetails,
+  ...scheduling,
+  ...management,
+});
+
+/** One shift in the add / edit sheet. Same rules as the scheduling step. */
+export const shiftSchema = yup.object({
+  profession: yup.string().default(''),
+  startDate: scheduling.startDate,
+  startTime: scheduling.startTime,
+  hours: scheduling.hours,
+  professionals: scheduling.professionals,
+  rate: scheduling.rate,
+});
 
 export type PostJobValues = yup.InferType<typeof postJobSchema>;
 
@@ -126,4 +170,5 @@ type Field = keyof PostJobValues;
 export const STEP_FIELDS: Field[][] = [
   Object.keys(professionalDetails) as Field[],
   Object.keys(scheduling) as Field[],
+  ['shifts'],
 ];

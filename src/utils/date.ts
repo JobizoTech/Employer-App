@@ -6,6 +6,8 @@ const pad = (value: number) => String(value).padStart(2, '0');
 export const toISODate = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
+export const toTime = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
 export function parseDate(iso: string, time = '00:00') {
   const [year, month, day] = iso.split('-').map(Number);
   const [hour, minute] = time.split(':').map(Number);

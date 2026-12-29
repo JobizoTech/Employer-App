@@ -67,7 +67,7 @@ src/
       screens/      PostJobScreen (header, progress, footer)
       validation/   yup rules
       constants.ts  sample dropdown lists and shift rules
-      shifts.ts     shift dates and estimated charges
+      shifts.ts     shift list, overlaps and estimated charges
   navigation/   screens, bottom tabs, tab bar and parameters
   redux/        store.ts and apiSlices/
   shared/       components and helpers used across features
@@ -96,7 +96,7 @@ Rules we follow:
 | Company | Company name, type, city, role, website, then registers |
 | Coming Soon | Placeholder for features not built yet |
 | Bottom bar | Profile, Jobs, Dashboard, Post a Job, Shift Logs. Only Post a Job is built; Profile has Log out |
-| Post a Job, steps 1 and 2 | Professional Details, Shift Scheduling. UI and validation only, no API |
+| Post a Job, steps 1 to 3 | Professional Details, Shift Scheduling, Shift Management. UI and validation only, no API |
 
 ### Login flow
 
@@ -139,7 +139,15 @@ The design is the employer prototype `index.html`. It has 6 steps: Professional 
 | End Date and days | Multiple Days only. At least one chosen day must fall in the range |
 | Start Time | 9:00 AM by default, half-hour slots, past times hidden for today |
 
-The summary shows shifts × hours × rate × professionals, before any platform fee. "Generate Shifts" opens Coming Soon until step 3 is built.
+The summary shows shifts × hours × rate × professionals, before any platform fee.
+
+#### Shift Management rules
+
+- "Generate Shifts" makes one shift per chosen day.
+- Shifts can be added, edited (bottom sheet) and deleted (after a confirmation).
+- At least one shift is needed, and shifts cannot overlap.
+- If the scheduling answers change after the list was edited by hand, the app asks before replacing it.
+- "Next" opens Coming Soon until step 4 is built.
 
 The date and time pickers (`DateField`, `TimeField` in `shared/components`) are written in JavaScript, so they need no native setup. They and `SelectField` share `PickerField`.
 
@@ -205,8 +213,8 @@ Values are written inside the query text. **Always wrap typed text in `str()`**,
 - [ ] Try the newest changes (city dropdown, hospital popup) on the simulator.
 - [ ] Review the `npm audit` warnings.
 - [ ] Build the real Dashboard.
-- [ ] Post a Job: steps 3 to 6, Previously Posted Jobs, draft saving.
-- [ ] Try Post a Job step 2 on the simulator.
+- [ ] Post a Job: steps 4 to 6, Previously Posted Jobs, draft saving.
+- [ ] Try Post a Job steps 2 and 3 on the simulator, especially the date and time pickers inside the shift sheet.
 - [ ] Post a Job: replace the sample lists with API data.
 - [ ] Replace the sample "4" badge on Shift Logs with the real count.
 - [ ] Dark mode, and the tab bar hiding its labels on scroll (both in the prototype).
@@ -218,6 +226,7 @@ Newest first.
 ### 29 December 2026
 
 - Added Post a Job step 2 (Shift Scheduling) with date and time pickers.
+- Added Post a Job step 3 (Shift Management).
 - Added this guide.
 - Added the bottom bar and Post a Job step 1 (Professional Details).
 - Sign-up and login connected to the APIs.

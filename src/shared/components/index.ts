@@ -6,7 +6,7 @@ export { DateField } from './DateField';
 export { ErrorBanner } from './ErrorBanner';
 export { FieldError, FormField } from './FormField';
 export { Icon } from './Icon';
-export { PickerField } from './PickerField';
+export { BottomSheet, PickerField } from './PickerField';
 export { RadioGroup } from './RadioGroup';
 export { Screen } from './Screen';
 export { SegmentedControl } from './SegmentedControl';

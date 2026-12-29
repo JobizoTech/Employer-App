@@ -1,7 +1,7 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, BackHandler, Pressable, StyleSheet, View } from 'react-native';
 import type { ScreenProps } from '@/navigation/types';
 import {
   AppHeader,
@@ -10,18 +10,22 @@ import {
   Icon,
   Screen,
   StepProgress,
+  useToast,
 } from '@/shared/components';
 import { colors, radius, spacing } from '@/theme';
 import { ProfessionalDetailsStep } from '../components/ProfessionalDetailsStep';
+import { ShiftManagementStep } from '../components/ShiftManagementStep';
 import { ShiftSchedulingStep } from '../components/ShiftSchedulingStep';
+import { generateShifts, scheduleKey } from '../shifts';
 import { postJobSchema, STEP_FIELDS } from '../validation/schemas';
 
 const TOTAL_STEPS = 6;
 
-// Steps 3 to 6 are not built yet. "action" is the main button of each built step.
+// Steps 4 to 6 are not built yet. "action" is the main button of each built step.
 const STEPS = [
   { title: 'Professional Details', action: 'Next' },
   { title: 'Shift Scheduling', action: 'Generate Shifts' },
+  { title: 'Shift Management', action: 'Next' },
 ];
 
 export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
@@ -31,20 +35,66 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
     mode: 'onTouched',
   });
   const [step, setStep] = useState(0);
+  const toast = useToast();
   const { title, action } = STEPS[step];
   const first = step === 0;
 
   const openComingSoon = (name: string) =>
     navigation.navigate('ComingSoon', { title: name });
 
+  // Makes the shift list from the scheduling answers, without silently
+  // replacing shifts the user has changed by hand.
+  const createShifts = () => {
+    const values = form.getValues();
+    const key = scheduleKey(values);
+    const goToShifts = () => {
+      form.clearErrors('shifts');
+      setStep(2);
+    };
+
+    const replace = () => {
+      const shifts = generateShifts(values);
+      form.setValue('shifts', shifts);
+      form.setValue('generatedFrom', key);
+      form.setValue('shiftsEdited', false);
+      toast(`${shifts.length} shift${shifts.length === 1 ? '' : 's'} generated`);
+      goToShifts();
+    };
+
+    const keep = () => {
+      form.setValue('generatedFrom', key);
+      goToShifts();
+    };
+
+    if (!values.shifts.length) {
+      replace();
+    } else if (values.generatedFrom === key) {
+      goToShifts();
+    } else if (!values.shiftsEdited) {
+      replace();
+    } else {
+      Alert.alert(
+        'Replace your shift changes?',
+        'You edited the shift list yourself. New shifts will replace those changes.',
+        [
+          { text: 'Replace with new shifts', onPress: replace },
+          { text: 'Keep my shifts', onPress: keep },
+          { text: 'Cancel', style: 'cancel' },
+        ],
+      );
+    }
+  };
+
   const next = async () => {
     if (!(await form.trigger(STEP_FIELDS[step], { shouldFocus: true }))) {
       return;
     }
-    if (step < STEPS.length - 1) {
-      setStep(step + 1);
+    if (step === 0) {
+      setStep(1);
+    } else if (step === 1) {
+      createShifts();
     } else {
-      openComingSoon('Shift Management');
+      openComingSoon('POC & On-Site Facilities');
     }
   };
 
@@ -104,8 +154,10 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
           </Pressable>
           <ProfessionalDetailsStep form={form} />
         </>
-      ) : (
+      ) : step === 1 ? (
         <ShiftSchedulingStep form={form} />
+      ) : (
+        <ShiftManagementStep form={form} />
       )}
     </Screen>
   );
