@@ -1,8 +1,15 @@
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { errorMessage } from '@/features/auth/api/errors';
-import { Alert, BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  BackHandler,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import type { ScreenProps } from '@/navigation/types';
 import {
   useLazyBranchCreditQuery,
@@ -16,6 +23,7 @@ import {
   Icon,
   Screen,
   StepProgress,
+  TextLink,
   useToast,
 } from '@/shared/components';
 import { colors, radius, spacing } from '@/theme';
@@ -27,6 +35,7 @@ import { PreviousJobs } from '../components/PreviousJobs';
 import { ProfessionalDetailsStep } from '../components/ProfessionalDetailsStep';
 import { ShiftManagementStep } from '../components/ShiftManagementStep';
 import { ShiftSchedulingStep } from '../components/ShiftSchedulingStep';
+import { useJobDraft } from '../draft';
 import { blockingReasons, creditError, useJobCost, useJobRules } from '../rules';
 import { generateShifts, scheduleKey } from '../shifts';
 import { usePostJobs } from '../usePostJobs';
@@ -69,6 +78,42 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
   const first = step === 0;
   const last = step === STEPS.length - 1;
   const cost = useJobCost(form, last);
+  // A draft is kept from the moment a branch is chosen.
+  const hasDraft = !!useWatch({ control: form.control, name: 'branch' });
+  const draft = useJobDraft(form, {
+    step,
+    codes: jobPosting.codes,
+    unconfirmed: jobPosting.unconfirmed,
+    paused: posted || submitting,
+    onRestore: saved => {
+      setStep(saved.step);
+      jobPosting.restore(saved);
+      toast('Draft restored');
+    },
+  });
+
+  const requestClose = useCallback(() => {
+    if (!form.getValues('branch')) {
+      navigation.goBack();
+      return;
+    }
+    Alert.alert(
+      'Discard draft?',
+      'Your job is saved as a draft. Keep it for later, or discard it now.',
+      [
+        { text: 'Keep editing', style: 'cancel' },
+        { text: 'Save draft and exit', onPress: () => navigation.goBack() },
+        {
+          text: 'Discard',
+          style: 'destructive',
+          onPress: () => {
+            draft.discard();
+            navigation.goBack();
+          },
+        },
+      ],
+    );
+  }, [form, navigation, draft]);
 
   const createShifts = () => {
     const values = form.getValues();
@@ -204,22 +249,35 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
     setPosted(false);
   };
 
-  // Android back and the iOS swipe should go to the previous step, not close the form.
+  // Android back and the iOS swipe should not skip the steps or the warning.
   useEffect(() => {
-    // Leaving while jobs are being sent would hide what happened to them.
-    const canClose = (first || posted) && !submitting;
-    navigation.setOptions({ gestureEnabled: canClose });
+    // The swipe would close the screen without asking about the draft.
+    navigation.setOptions({ gestureEnabled: posted || (first && !hasDraft) });
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (canClose || !navigation.isFocused()) {
+      if (posted || !navigation.isFocused()) {
         return false;
       }
+      // Leaving while jobs are being sent would hide what happened to them.
       if (!submitting) {
-        setStep(step - 1);
+        if (first) {
+          requestClose();
+        } else {
+          setStep(step - 1);
+        }
       }
       return true;
     });
     return () => subscription.remove();
-  }, [navigation, step, first, posted, submitting]);
+  }, [navigation, step, first, posted, submitting, hasDraft, requestClose]);
+
+  // Shown for a moment while the draft is read from the phone.
+  if (!draft.ready) {
+    return (
+      <Screen muted header={<AppHeader title="New Locum Job Posting" />}>
+        <ActivityIndicator color={colors.blue} />
+      </Screen>
+    );
+  }
 
   if (posted) {
     return (
@@ -241,7 +299,8 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
         <>
           <AppHeader
             title="New Locum Job Posting"
-            onClose={submitting ? undefined : navigation.goBack}
+            subtitle={hasDraft ? 'Draft saved' : 'New draft'}
+            onClose={submitting ? undefined : requestClose}
           />
           <StepProgress label={title} step={step + 1} total={STEPS.length} />
         </>
@@ -252,7 +311,7 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
             <Button
               variant="secondary"
               label={first ? 'Cancel' : 'Back'}
-              onPress={first ? navigation.goBack : () => setStep(step - 1)}
+              onPress={first ? requestClose : () => setStep(step - 1)}
               disabled={submitting}
             />
           </View>
@@ -278,6 +337,15 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
             ', ',
           )}. Only the shifts still listed will be sent, so do not add those again.`}
         />
+      )}
+      {jobPosting.unconfirmed && !submitting && (
+        <ErrorBanner message="A job may already have been posted. Check your jobs on the website before posting again." />
+      )}
+      {(step === 1 || step === 2) && !rules && !!jobRules.error && (
+        <>
+          <ErrorBanner message={errorMessage(jobRules.error)} />
+          <TextLink label="Try again" onPress={jobRules.retry} />
+        </>
       )}
       {first && (
         <>

@@ -77,7 +77,7 @@ function PasswordLoginForm({ navigation }: FormProps) {
         });
         return;
       }
-      await signIn(result);
+      await signIn(result, email);
     } catch (error) {
       showLoginError(error, setServerError);
     }

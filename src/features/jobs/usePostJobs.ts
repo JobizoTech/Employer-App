@@ -4,8 +4,12 @@ import { Alert } from 'react-native';
 import { errorMessage } from '@/features/auth/api/errors';
 import { usePostJobMutation, type NewJob } from '@/redux/apiSlices/jobApi';
 import { parseDate } from '@/utils/date';
+import { clearDraft, saveDraft, type Draft } from './draft';
 import { toJobs, type Job } from './shifts';
 import type { PostJobValues } from './validation/schemas';
+
+// The cost step, where posting happens.
+const LAST_STEP = 5;
 
 // In the order of JavaScript's day numbers.
 const DAY_NAMES = [
@@ -84,26 +88,44 @@ function showFailure(error: unknown, posted: number, total: number) {
 export function usePostJobs(form: UseFormReturn<PostJobValues>) {
   const [postJob] = usePostJobMutation();
   const [codes, setCodes] = useState<string[]>([]);
+  const [unconfirmed, setUnconfirmed] = useState(false);
 
   /** True when every job was posted. */
   const send = async () => {
     const values = form.getValues();
     const jobs = toJobs(values.shifts);
-    const sent: string[] = [];
+    let remaining = values.shifts;
+    let posted = codes;
+
+    // The draft is updated around every request, so that closing the app
+    // halfway cannot lead to the same job being posted twice.
+    const remember = (waiting: boolean) =>
+      saveDraft({
+        values: {
+          ...values,
+          shifts: remaining,
+          shiftsEdited: values.shiftsEdited || remaining.length < values.shifts.length,
+        },
+        step: LAST_STEP,
+        codes: posted,
+        unconfirmed: waiting,
+      });
 
     for (const [index, job] of jobs.entries()) {
+      setUnconfirmed(true);
+      await remember(true);
       try {
         const created = await postJob(newJob(values, job)).unwrap();
-        const code = created.code ?? created.id;
-        setCodes(current => [...current, code]);
-        sent.push(...job.shiftIds);
+        posted = [...posted, created.code ?? created.id];
+        remaining = remaining.filter(shift => !job.shiftIds.includes(shift.id));
+        setCodes(posted);
+        setUnconfirmed(false);
+        await (remaining.length ? remember(false) : clearDraft());
       } catch (error) {
+        setUnconfirmed(!!(error as { noReply?: boolean }).noReply);
         // Posted shifts leave the list, so trying again cannot post them twice.
-        form.setValue(
-          'shifts',
-          values.shifts.filter(shift => !sent.includes(shift.id)),
-        );
-        if (sent.length) {
+        form.setValue('shifts', remaining);
+        if (remaining.length < values.shifts.length) {
           // Makes "Generate Shifts" ask before bringing them back.
           form.setValue('shiftsEdited', true);
         }
@@ -114,5 +136,13 @@ export function usePostJobs(form: UseFormReturn<PostJobValues>) {
     return true;
   };
 
-  return { codes, send, clear: () => setCodes([]) };
+  /** What a restored draft already knows about posting. */
+  const restore = (draft: Pick<Draft, 'codes' | 'unconfirmed'>) => {
+    setCodes(draft.codes);
+    setUnconfirmed(draft.unconfirmed);
+  };
+
+  const clear = () => restore({ codes: [], unconfirmed: false });
+
+  return { codes, unconfirmed, send, restore, clear };
 }

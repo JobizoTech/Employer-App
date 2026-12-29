@@ -2067,6 +2067,30 @@ PODS:
     - React-perflogger (= 0.89.1)
     - ReactNativeDependencies
   - ReactNativeDependencies (0.89.1)
+  - RNCAsyncStorage (2.2.1):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-FabricImage
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - RNKeychain (11.0.0):
     - hermes-engine
     - RCTRequired
@@ -2283,6 +2307,7 @@ DEPENDENCIES:
   - ReactCodegen (from `build/generated/ios/ReactCodegen`)
   - ReactCommon/turbomodule/core (from `../node_modules/react-native/ReactCommon`)
   - ReactNativeDependencies (from `../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec`)
+  - "RNCAsyncStorage (from `../node_modules/@react-native-async-storage/async-storage`)"
   - RNKeychain (from `../node_modules/react-native-keychain`)
   - RNScreens (from `../node_modules/react-native-screens`)
   - RNSVG (from `../node_modules/react-native-svg`)
@@ -2461,6 +2486,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native/ReactCommon"
   ReactNativeDependencies:
     :podspec: "../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec"
+  RNCAsyncStorage:
+    :path: "../node_modules/@react-native-async-storage/async-storage"
   RNKeychain:
     :path: "../node_modules/react-native-keychain"
   RNScreens:
@@ -2558,6 +2585,7 @@ SPEC CHECKSUMS:
   ReactCodegen: 9f6994884fb7023961f2fc472e83b996dd228c12
   ReactCommon: e9e4550a7ee293b8186ca3e4246bc467bfffd2b1
   ReactNativeDependencies: 890532ff89b1599792ad71429ec6a2b4f47a5907
+  RNCAsyncStorage: cdee0c88e105fe4c0edc51e6b9915fddf0b1ddc5
   RNKeychain: 0ff659e9d948ff15d7da4adf1251a7e6d84c87e8
   RNScreens: 4ce6319ee04e14e5e4cea4595d0027d09fd62c2f
   RNSVG: 49c1925c583c2a99d089585d8187e5e02deaf51f
