@@ -1,43 +1,59 @@
-import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
-import { AppText } from '@/shared/components';
+import { errorMessage } from '@/features/auth/api/errors';
+import type { useJobCost } from '../rules';
+import { AppText, ErrorBanner, TextLink } from '@/shared/components';
 import { colors, radius, spacing } from '@/theme';
-import { jobCost } from '../shifts';
-import type { PostJobValues } from '../validation/schemas';
 import { StepCard } from './StepCard';
 
 const money = (amount: number) =>
   `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-export function CostStep({ form }: { form: UseFormReturn<PostJobValues> }) {
-  const shifts = useWatch({ control: form.control, name: 'shifts' });
-  const { charges, fee, tax, total } = jobCost(shifts);
+export function CostStep({ jobs, query }: ReturnType<typeof useJobCost>) {
+  const cost = query.currentData;
 
   return (
     <StepCard icon="bill" title="Cost Details">
-      <View style={styles.table}>
-        <View style={styles.row}>
-          <AppText size={13} weight="bold">
-            Total Cost for
-          </AppText>
-          <View style={styles.pill}>
-            <AppText size={13}>
-              1 Job ({shifts.length} shift{shifts.length === 1 ? '' : 's'})
+      {!jobs.length && (
+        <AppText size={13} color={colors.muted} center>
+          No shifts created yet. Generate shifts to see cost breakdown.
+        </AppText>
+      )}
+      {query.isFetching && (
+        <AppText size={13} color={colors.muted} center>
+          Calculating cost...
+        </AppText>
+      )}
+      {query.isError && !query.isFetching && (
+        <>
+          <ErrorBanner message={errorMessage(query.error)} />
+          <TextLink label="Try again" onPress={query.refetch} />
+        </>
+      )}
+      {cost && !query.isFetching && (
+        <View style={styles.table}>
+          <View style={styles.row}>
+            <AppText size={13} weight="bold">
+              Total Cost for
+            </AppText>
+            <View style={styles.pill}>
+              <AppText size={13}>
+                {jobs.length} {jobs.length === 1 ? 'Job' : 'Jobs'}
+              </AppText>
+            </View>
+          </View>
+          <Row label="Professional Charges" amount={cost.charges} />
+          <Row label={`Convenience Fees (${cost.feePercent}%)`} amount={cost.fee} />
+          <Row label="Taxes (18% on convenience fees)" amount={cost.tax} />
+          <View style={[styles.row, styles.totalRow]}>
+            <AppText size={16} weight="bold">
+              Total Amount
+            </AppText>
+            <AppText size={20} weight="bold" color={colors.blue}>
+              {money(cost.total)}
             </AppText>
           </View>
         </View>
-        <Row label="Professional Charges" amount={charges} />
-        <Row label="Convenience Fees (10%)" amount={fee} />
-        <Row label="Taxes (18% on convenience fees)" amount={tax} />
-        <View style={[styles.row, styles.totalRow]}>
-          <AppText size={16} weight="bold">
-            Total Amount
-          </AppText>
-          <AppText size={20} weight="bold" color={colors.blue}>
-            {money(total)}
-          </AppText>
-        </View>
-      </View>
+      )}
     </StepCard>
   );
 }

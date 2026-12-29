@@ -72,7 +72,8 @@ export function PickerField({
 }
 
 type SheetProps = {
-  title: string;
+  /** Left out when the content has its own heading. */
+  title?: string;
   visible: boolean;
   onClose: () => void;
   children: ReactNode;
@@ -87,9 +88,11 @@ export function BottomSheet({ title, visible, onClose, children }: SheetProps) {
         <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
         <View style={[styles.sheet, { paddingBottom: bottom + spacing.xl }]}>
           <View style={styles.grabber} />
-          <AppText size={18} weight="bold">
-            {title}
-          </AppText>
+          {!!title && (
+            <AppText size={18} weight="bold">
+              {title}
+            </AppText>
+          )}
           {children}
         </View>
       </KeyboardAvoidingView>

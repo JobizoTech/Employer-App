@@ -6,19 +6,20 @@ import {
   Button,
   DateField,
   FormField,
+  RadioGroup,
   TimeField,
 } from '@/shared/components';
 import { RHFTextField } from '@/shared/form/RHFTextField';
 import { spacing } from '@/theme';
 import { addDays, todayISO } from '@/utils/date';
-import { MAX_DAYS_AHEAD, SHIFT_LIMITS } from '../constants';
+import { MAX_DAYS_AHEAD } from '../constants';
 import { formatDateTime, overlaps, shiftStart, type Shift } from '../shifts';
-import { shiftSchema } from '../validation/schemas';
+import { shiftSchema, type JobRules } from '../validation/schemas';
 
 type Props = {
-  /** The shift being edited. A new one has an empty id. */
   shift: Shift;
   profession: string;
+  rules: JobRules;
   /** Used to block overlapping shifts. */
   otherShifts: Shift[];
   onSave: (shift: Shift) => void;
@@ -28,9 +29,17 @@ type Props = {
 const digits = (text: string) => text.replace(/\D/g, '');
 const decimal = (text: string) => text.replace(/[^0-9.]/g, '');
 
-export function ShiftEditor({ shift, profession, otherShifts, onSave, onClose }: Props) {
+export function ShiftEditor({
+  shift,
+  profession,
+  rules,
+  otherShifts,
+  onSave,
+  onClose,
+}: Props) {
   const { control, handleSubmit, setError } = useForm({
     resolver: yupResolver(shiftSchema),
+    context: { rules },
     defaultValues: {
       professionName: profession,
       startDate: shift.date,
@@ -38,11 +47,12 @@ export function ShiftEditor({ shift, profession, otherShifts, onSave, onClose }:
       hours: shift.hours,
       professionals: shift.professionals,
       rate: shift.rate,
+      campDuty: shift.campDuty,
     },
   });
   const date = useController({ control, name: 'startDate' });
   const time = useController({ control, name: 'startTime' });
-  const limits = SHIFT_LIMITS[profession] ?? SHIFT_LIMITS.Doctor;
+  const campDuty = useController({ control, name: 'campDuty' });
 
   const save = handleSubmit(values => {
     const saved: Shift = {
@@ -52,6 +62,7 @@ export function ShiftEditor({ shift, profession, otherShifts, onSave, onClose }:
       hours: values.hours,
       professionals: values.professionals,
       rate: values.rate,
+      campDuty: values.campDuty,
     };
     const clash = otherShifts.find(other => overlaps(saved, other));
     if (clash) {
@@ -92,7 +103,7 @@ export function ShiftEditor({ shift, profession, otherShifts, onSave, onClose }:
         <RHFTextField
           control={control}
           name="hours"
-          label={`Hours (${limits.minHours} - ${limits.maxHours})`}
+          label={`Hours (${rules.minHours} - ${rules.maxHours})`}
           keyboardType="decimal-pad"
           format={decimal}
           required
@@ -113,6 +124,16 @@ export function ShiftEditor({ shift, profession, otherShifts, onSave, onClose }:
           format={decimal}
           required
         />
+        <FormField label="Camp Duty">
+          <RadioGroup
+            options={[
+              { value: 'yes', label: 'Yes' },
+              { value: 'no', label: 'No' },
+            ]}
+            value={campDuty.field.value ? 'yes' : 'no'}
+            onChange={answer => campDuty.field.onChange(answer === 'yes')}
+          />
+        </FormField>
       </ScrollView>
       <Button label="Save shift" onPress={save} />
       <Button variant="secondary" label="Cancel" onPress={onClose} />

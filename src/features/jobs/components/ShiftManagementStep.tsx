@@ -11,11 +11,13 @@ import {
   shiftStart,
   type Shift,
 } from '../shifts';
-import type { PostJobValues } from '../validation/schemas';
+import type { JobRules, PostJobValues } from '../validation/schemas';
 import { ShiftEditor } from './ShiftEditor';
 import { StepCard } from './StepCard';
 
-export function ShiftManagementStep({ form }: { form: UseFormReturn<PostJobValues> }) {
+type Props = { form: UseFormReturn<PostJobValues>; rules: JobRules };
+
+export function ShiftManagementStep({ form, rules }: Props) {
   const { control, setValue, getValues, clearErrors } = form;
   const { field, fieldState } = useController({ control, name: 'shifts' });
   // The shift open in the sheet, or null when the sheet is closed.
@@ -32,8 +34,16 @@ export function ShiftManagementStep({ form }: { form: UseFormReturn<PostJobValue
 
   // A new shift starts with the answers from the scheduling step.
   const add = () => {
-    const { startDate, startTime, hours, professionals, rate } = getValues();
-    setEditing({ id: '', date: startDate, startTime, hours, professionals, rate });
+    const { startDate, startTime, hours, professionals, rate, campDuty } = getValues();
+    setEditing({
+      id: '',
+      date: startDate,
+      startTime,
+      hours,
+      professionals,
+      rate,
+      campDuty,
+    });
   };
 
   const save = (shift: Shift) => {
@@ -91,7 +101,7 @@ export function ShiftManagementStep({ form }: { form: UseFormReturn<PostJobValue
               label="Rate Offered"
               value={`₹${Number(shift.rate).toLocaleString('en-IN')}/hr`}
             />
-            <Detail label="Camp Duty" value={getValues('campDuty') ? 'Yes' : 'No'} />
+            <Detail label="Camp Duty" value={shift.campDuty ? 'Yes' : 'No'} />
           </View>
           <View style={styles.actions}>
             <View style={styles.action}>
@@ -114,6 +124,7 @@ export function ShiftManagementStep({ form }: { form: UseFormReturn<PostJobValue
         <ShiftEditor
           shift={editing}
           profession={getValues('professionName') ?? ''}
+          rules={rules}
           otherShifts={shifts.filter(item => item.id !== editing.id)}
           onSave={save}
           onClose={() => setEditing(null)}

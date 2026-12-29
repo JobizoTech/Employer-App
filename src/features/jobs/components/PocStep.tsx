@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useController, useWatch, type UseFormReturn } from 'react-hook-form';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, FormField, Icon } from '@/shared/components';
+import { errorMessage } from '@/features/auth/api/errors';
+import { useOrganizationUsersQuery, type Poc } from '@/redux/apiSlices/jobApi';
+import { AppText, ErrorBanner, FormField, Icon, TextLink } from '@/shared/components';
 import { RHFSelect } from '@/shared/form/RHFSelect';
 import { RHFTextField } from '@/shared/form/RHFTextField';
 import { colors, radius, sizes, spacing } from '@/theme';
-import { FACILITIES, SAMPLE_POCS } from '../constants';
+import { FACILITIES } from '../constants';
 import type { PostJobValues } from '../validation/schemas';
-import { PocEditor, type Poc } from './PocEditor';
+import { PocEditor } from './PocEditor';
 import { StepCard } from './StepCard';
 
 const ADD_NEW = 'add-new-poc';
@@ -18,6 +20,14 @@ export function PocStep({ form }: { form: UseFormReturn<PostJobValues> }) {
   const facilities = useController({ control, name: 'facilities' });
   const [adding, setAdding] = useState(false);
   const selected = facilities.field.value;
+
+  const users = useOrganizationUsersQuery();
+  const serverPocs = users.data ?? [];
+  // People added just now, until the server's list includes them.
+  const people = [
+    ...serverPocs,
+    ...addedPocs.filter(poc => !serverPocs.some(item => item.value === poc.value)),
+  ];
 
   const toggle = (value: string) => {
     facilities.field.onChange(
@@ -30,6 +40,7 @@ export function PocStep({ form }: { form: UseFormReturn<PostJobValues> }) {
 
   const addPoc = (poc: Poc) => {
     setValue('addedPocs', [...addedPocs, poc]);
+    setValue('pocDetails', poc);
     setValue('poc', poc.value);
     clearErrors('poc');
     setAdding(false);
@@ -41,21 +52,32 @@ export function PocStep({ form }: { form: UseFormReturn<PostJobValues> }) {
         control={control}
         name="poc"
         label="POC (Shift In-Charge)"
-        placeholder="Select POC (Shift In-Charge)"
+        placeholder={users.isFetching ? 'Loading...' : 'Select POC (Shift In-Charge)'}
         options={[
           { value: ADD_NEW, label: '➕ Add New POC (Shift In-Charge)' },
-          ...SAMPLE_POCS,
-          ...addedPocs,
+          ...people,
         ]}
         searchable
+        required
         onValueChange={(value, previous) => {
           if (value === ADD_NEW) {
             setValue('poc', previous);
             // iOS cannot open a sheet while the dropdown is still closing.
             setTimeout(() => setAdding(true), 400);
+          } else {
+            setValue(
+              'pocDetails',
+              people.find(item => item.value === value),
+            );
           }
         }}
       />
+      {users.isError && (
+        <>
+          <ErrorBanner message={errorMessage(users.error)} />
+          <TextLink label="Try again" onPress={users.refetch} />
+        </>
+      )}
 
       <FormField label="On-Site Facilities Provided">
         <View style={styles.list}>
@@ -88,11 +110,7 @@ export function PocStep({ form }: { form: UseFormReturn<PostJobValues> }) {
       )}
 
       {adding && (
-        <PocEditor
-          existing={addedPocs}
-          onSave={addPoc}
-          onClose={() => setAdding(false)}
-        />
+        <PocEditor existing={people} onSave={addPoc} onClose={() => setAdding(false)} />
       )}
     </StepCard>
   );

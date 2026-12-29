@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet } from 'react-native';
-import { colors, sizes } from '@/theme';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { colors } from '@/theme';
 import { AppText } from './AppText';
+import { Button } from './Button';
+import { Icon } from './Icon';
 import { PickerField } from './PickerField';
 import { TextField } from './TextField';
 
@@ -58,19 +60,25 @@ export function SelectField({
       onClose={close}
     >
       {searchable && (
-        <TextField
-          placeholder={placeholder}
-          value={query}
-          onChangeText={setQuery}
-          autoCorrect={false}
-        />
+        <View style={styles.search}>
+          <AppText size={12} color={colors.muted}>
+            Search
+          </AppText>
+          <TextField
+            accessibilityLabel="Search"
+            placeholder="Search"
+            value={query}
+            onChangeText={setQuery}
+            autoCorrect={false}
+          />
+        </View>
       )}
       <FlatList
         data={visibleOptions}
         keyExtractor={option => String(option.id ?? option.value)}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<AppText color={colors.muted}>{emptyText}</AppText>}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ selected: item.value === value }}
@@ -78,19 +86,23 @@ export function SelectField({
               onChange(item.value);
               close();
             }}
-            style={[styles.option, item.value === value && styles.active]}
+            style={[styles.option, index > 0 && styles.divider]}
           >
-            <AppText size={15} style={styles.value}>
-              {item.label}
-            </AppText>
-            {item.hint && (
-              <AppText size={12} color={colors.muted}>
-                {item.hint}
+            <View style={styles.text}>
+              <AppText size={14} weight="semibold">
+                {item.label}
               </AppText>
-            )}
+              {!!item.hint && (
+                <AppText size={12} color={colors.muted}>
+                  {item.hint}
+                </AppText>
+              )}
+            </View>
+            {item.value === value && <Icon name="check" size={18} color={colors.muted} />}
           </Pressable>
         )}
       />
+      <Button label="Close" variant="secondary" onPress={close} />
     </PickerField>
   );
 }
@@ -105,15 +117,14 @@ function filterOptions(options: readonly SelectOption[], query: string) {
 }
 
 const styles = StyleSheet.create({
-  value: { flex: 1 },
+  search: { gap: 6 },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    minHeight: sizes.touch,
-    paddingHorizontal: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    gap: 12,
+    minHeight: 56,
+    paddingVertical: 12,
   },
-  active: { backgroundColor: colors.soft },
+  divider: { borderTopWidth: 1, borderTopColor: colors.line },
+  text: { flex: 1, gap: 1 },
 });

@@ -1,13 +1,12 @@
 import * as yup from 'yup';
-import type { Option } from '@/redux/apiSlices/jobApi';
-import { addDays, parseDate, todayISO } from '@/utils/date';
+import type { Option, Poc } from '@/redux/apiSlices/jobApi';
+import { addDays, hasStarted, todayISO } from '@/utils/date';
 import {
   MAX_DAYS_AHEAD,
   MAX_DESCRIPTION,
   MAX_PROFESSIONALS,
-  SHIFT_LIMITS,
+  MAX_RATE,
 } from '../constants';
-import type { Poc } from '../components/PocEditor';
 import {
   byStart,
   formatDateTime,
@@ -17,19 +16,49 @@ import {
   type Shift,
 } from '../shifts';
 
-const limitsFor = (profession: string) => SHIFT_LIMITS[profession] ?? SHIFT_LIMITS.Doctor;
+/** From the server, for the choices on step 1. Given to the form as its context. */
+export type JobRules = { minRate: number; minHours: number; maxHours: number };
 
 const money = (value: number) => `₹${value.toLocaleString('en-IN')}`;
 
 /** A field checked by a function that returns the error message, if any. */
 function checked<S extends yup.Schema<any, any, any, any>>(
   schema: S,
-  check: (value: any, form: any) => string | undefined,
+  check: (value: any, form: any, rules?: JobRules) => string | undefined,
 ) {
   return schema.test('check', '', (value, context) => {
-    const message = check(value, context.parent);
+    const { rules } = (context.options.context ?? {}) as { rules?: JobRules };
+    const message = check(value, context.parent, rules);
     return message ? context.createError({ message }) : true;
   }) as S;
+}
+
+/** The message for a rate or a number of hours that is not allowed. */
+function rateError(value: string, profession: string, rules?: JobRules) {
+  const rate = Number(value);
+  const minimum = rules?.minRate ?? 0;
+  const maximum = MAX_RATE[profession];
+  if (!(rate > 0)) {
+    return 'Enter a rate';
+  }
+  if (rate < minimum) {
+    return `Rate Offered Per Hour must be greater than ${money(minimum)}.`;
+  }
+  // Ignored if the server's minimum is already above it.
+  if (maximum > minimum && rate > maximum) {
+    return `Rate Offered Per Hour cannot be more than ${money(maximum)}`;
+  }
+}
+
+function hoursError(value: string, rules?: JobRules) {
+  const hours = Number(value);
+  const { minHours = 1, maxHours = 24 } = rules ?? {};
+  if (!(hours >= minHours && hours <= maxHours)) {
+    return `Duration must be between ${minHours} and ${maxHours} hours.`;
+  }
+  if (!Number.isInteger(hours * 2)) {
+    return 'Enter whole hours or half hours only, like 8 or 8.5';
+  }
 }
 
 const professionalDetails = {
@@ -61,15 +90,9 @@ const scheduling = {
       return `Maximum ${MAX_PROFESSIONALS} per shift. For more, contact Jobizo`;
     }
   }),
-  rate: checked(yup.string().default('').required('Enter a rate'), (value, form) => {
-    const { minRate, maxRate } = limitsFor(form.professionName);
-    if (!(Number(value) > minRate)) {
-      return `Rate Offered Per Hour must be greater than ${money(minRate)}`;
-    }
-    if (Number(value) > maxRate) {
-      return `Enter ${money(minRate)} to ${money(maxRate)} per hour`;
-    }
-  }),
+  rate: checked(yup.string().default('').required('Enter a rate'), (value, form, rules) =>
+    rateError(value, form.professionName, rules),
+  ),
   campDuty: yup.boolean().default(false).required(),
   startDate: checked(
     yup
@@ -119,35 +142,35 @@ const scheduling = {
   startTime: checked(
     yup.string().default('09:00').required('Select a time'),
     (value, form) => {
-      if (
-        form.startDate === todayISO() &&
-        parseDate(form.startDate, value) <= new Date()
-      ) {
+      if (hasStarted(form.startDate, value)) {
         return 'Start time has already passed';
       }
     },
   ),
-  hours: checked(yup.string().default('').required('Enter the hours'), (value, form) => {
-    const { minHours, maxHours } = limitsFor(form.professionName);
-    const hours = Number(value);
-    if (!(hours >= minHours && hours <= maxHours)) {
-      return `No. of Hours for ${form.professionName} must be between ${minHours} and ${maxHours}`;
-    }
-    if (!Number.isInteger(hours * 2)) {
-      return 'Enter whole hours or half hours only, like 8 or 8.5';
-    }
-  }),
+  hours: checked(
+    yup.string().default('').required('Enter the hours'),
+    (value, _form, rules) => hoursError(value, rules),
+  ),
 };
 
 const management = {
   shifts: checked(
     yup.array(yup.mixed<Shift>().required()).default([]).required(),
-    (shifts: Shift[]) => {
+    (shifts: Shift[], form, rules) => {
       if (!shifts.length) {
         return 'Add at least one shift';
       }
-      if (shifts.some(shift => shiftStart(shift) <= new Date())) {
+      if (shifts.some(shift => hasStarted(shift.date, shift.startTime))) {
         return 'A shift start time has already passed. Edit or delete it.';
+      }
+      // Edited shifts may not fit a profession or experience changed later.
+      const notAllowed = shifts.some(
+        shift =>
+          rateError(shift.rate, form.professionName, rules) ||
+          hoursError(shift.hours, rules),
+      );
+      if (notAllowed) {
+        return "A shift's rate or hours are not allowed. Edit or delete it.";
       }
       const sorted = [...shifts].sort(byStart);
       const clash = sorted.find((shift, index) =>
@@ -166,7 +189,17 @@ const management = {
 };
 
 const onSite = {
-  poc: yup.string().default('').required('Select a point of contact'),
+  // The server needs an email and phone for the contact when posting.
+  poc: checked(
+    yup.string().default('').required('Select a point of contact'),
+    (_value, form) => {
+      const person: Poc | undefined = form.pocDetails;
+      if (person && !(person.email && person.phone)) {
+        return 'This person has no email or phone number. Choose someone else.';
+      }
+    },
+  ),
+  pocDetails: yup.mixed<Poc>(),
   // People added with "Add New POC".
   addedPocs: yup.array(yup.mixed<Poc>().required()).default([]).required(),
   facilities: yup.array(yup.string().required()).default([]).required(),
@@ -190,9 +223,11 @@ const description = {
       return `Maximum ${MAX_DESCRIPTION} characters`;
     }
   }),
-  // Not shown on screen: the last text the app wrote, and which kind it was.
+  // Not shown on screen: the last text filled in by the app, the choices it
+  // was for, and how many AI descriptions have been used.
   generatedDescription: yup.string().default('').required(),
-  descriptionKind: yup.string<'short' | 'full'>().default('short').required(),
+  descriptionFor: yup.string().default('').required(),
+  aiUses: yup.number().default(0).required(),
 };
 
 export const postJobSchema = yup.object({
@@ -211,6 +246,7 @@ export const shiftSchema = yup.object({
   hours: scheduling.hours,
   professionals: scheduling.professionals,
   rate: scheduling.rate,
+  campDuty: scheduling.campDuty,
 });
 
 export type PostJobValues = yup.InferType<typeof postJobSchema>;

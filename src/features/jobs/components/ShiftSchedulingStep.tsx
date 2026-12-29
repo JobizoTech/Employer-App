@@ -10,15 +10,17 @@ import {
 import { RHFTextField } from '@/shared/form/RHFTextField';
 import { colors, radius, sizes, spacing } from '@/theme';
 import { addDays, timeSlots, todayISO } from '@/utils/date';
-import { MAX_DAYS_AHEAD, SHIFT_LIMITS, WEEKDAYS } from '../constants';
+import { MAX_DAYS_AHEAD, WEEKDAYS } from '../constants';
 import { estimateShifts } from '../shifts';
-import type { PostJobValues } from '../validation/schemas';
+import type { JobRules, PostJobValues } from '../validation/schemas';
 import { StepCard } from './StepCard';
 
 const digits = (text: string) => text.replace(/\D/g, '');
 const decimal = (text: string) => text.replace(/[^0-9.]/g, '');
 
-export function ShiftSchedulingStep({ form }: { form: UseFormReturn<PostJobValues> }) {
+type Props = { form: UseFormReturn<PostJobValues>; rules: JobRules };
+
+export function ShiftSchedulingStep({ form, rules }: Props) {
   const { control, setValue, getValues, clearErrors } = form;
   const values = useWatch({ control }) as PostJobValues;
   const shiftType = useController({ control, name: 'shiftType' });
@@ -29,7 +31,6 @@ export function ShiftSchedulingStep({ form }: { form: UseFormReturn<PostJobValue
   const startTime = useController({ control, name: 'startTime' });
 
   const multiple = values.shiftType === 'multiple';
-  const limits = SHIFT_LIMITS[values.professionName ?? ''] ?? SHIFT_LIMITS.Doctor;
   const estimate = estimateShifts(values);
   const today = todayISO();
 
@@ -187,8 +188,8 @@ export function ShiftSchedulingStep({ form }: { form: UseFormReturn<PostJobValue
         <RHFTextField
           control={control}
           name="hours"
-          label={`No. of Hours (${limits.minHours} - ${limits.maxHours})`}
-          placeholder={`Enter duration between ${limits.minHours}-${limits.maxHours} hrs`}
+          label={`No. of Hours (${rules.minHours} - ${rules.maxHours})`}
+          placeholder={`Enter duration between ${rules.minHours}-${rules.maxHours} hrs`}
           keyboardType="decimal-pad"
           format={decimal}
           required

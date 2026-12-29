@@ -54,6 +54,22 @@ export function LookupSelect({ form, name, label, list }: Props) {
     }
   };
 
+  // A reposted job may hold a choice the server no longer offers.
+  const value = useWatch({ control, name });
+  const gone = !!value && !!options && !options.some(item => item.value === value);
+  useEffect(() => {
+    if (gone) {
+      CHAIN.slice(index).forEach(field => {
+        setValue(field, '');
+        setValue(`${field}Name`, '');
+      });
+      if (index <= CHAIN.indexOf('profession')) {
+        setValue('skills', []);
+        setValue('skillsFor', '');
+      }
+    }
+  }, [gone, index, setValue]);
+
   // A list with one item is selected for the user. Not for branches.
   useEffect(() => {
     if (parent && options?.length === 1 && !getValues(name)) {
@@ -69,7 +85,8 @@ export function LookupSelect({ form, name, label, list }: Props) {
         name={name}
         label={label}
         placeholder={list.isFetching ? 'Loading...' : `Select ${lower}`}
-        options={options ?? []}
+        // Until the list arrives, show the name already known for the value.
+        options={options ?? [{ value, label: getValues(`${name}Name`) }]}
         onValueChange={choose}
         emptyText={list.isFetching ? 'Loading...' : `No ${lower} options found.`}
         disabled={!!parent && !parentValue}

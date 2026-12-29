@@ -1,20 +1,38 @@
-// Dates are kept as "2026-12-31" and times as "09:00", in the phone's local time.
+// Dates are kept as "2026-12-31" and times as "09:00". Jobs are in India time,
+// whatever time zone the phone is set to.
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+
+const INDIA_OFFSET_MINUTES = 330;
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
 export const toISODate = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-export const toTime = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-
-export function parseDate(iso: string, time = '00:00') {
+/** A calendar date. Use it for days only, not to compare clock times. */
+export function parseDate(iso: string) {
   const [year, month, day] = iso.split('-').map(Number);
-  const [hour, minute] = time.split(':').map(Number);
-  return new Date(year, month - 1, day, hour, minute);
+  return new Date(year, month - 1, day);
 }
 
-export const todayISO = () => toISODate(new Date());
+/** A date and time as a number of minutes, so they can be added and compared. */
+export function toMinutes(date: string, time: string) {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  return Date.UTC(year, month - 1, day, hour, minute) / 60000;
+}
+
+export function fromMinutes(minutes: number) {
+  const iso = new Date(minutes * 60000).toISOString();
+  return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
+}
+
+export const nowInIndia = () => Math.floor(Date.now() / 60000) + INDIA_OFFSET_MINUTES;
+
+export const todayISO = () => fromMinutes(nowInIndia()).date;
+
+export const hasStarted = (date: string, time: string) =>
+  toMinutes(date, time) <= nowInIndia();
 
 export function addDays(iso: string, days: number) {
   const date = parseDate(iso);
@@ -36,13 +54,10 @@ export function formatTime(time: string) {
   return `${hour % 12 || 12}:${pad(minute)} ${hour < 12 ? 'AM' : 'PM'}`;
 }
 
-/** Half hour slots of a day. For today, only the ones still ahead. */
+/** Half hour slots of a day that are still ahead. */
 export function timeSlots(date: string) {
-  const all = Array.from(
+  return Array.from(
     { length: 48 },
     (_, index) => `${pad(Math.floor(index / 2))}:${index % 2 ? '30' : '00'}`,
-  );
-  return date === todayISO()
-    ? all.filter(time => parseDate(date, time) > new Date())
-    : all;
+  ).filter(time => !hasStarted(date, time));
 }
