@@ -12,6 +12,8 @@ type RequestError = { response?: { errors?: { message: string }[] }; message?: s
 const toError = (error: RequestError) => ({
   message:
     error.response?.errors?.[0]?.message ?? error.message ?? 'Something went wrong.',
+  // No answer from the server itself, so a write may or may not have happened.
+  noReply: !error.response?.errors?.length,
 });
 
 const graphqlQuery = graphqlRequestBaseQuery({ client, customErrors: toError });

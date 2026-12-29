@@ -1,5 +1,5 @@
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { errorMessage } from '@/features/auth/api/errors';
 import { Alert, BackHandler, Pressable, StyleSheet, View } from 'react-native';
@@ -12,6 +12,7 @@ import {
   AppHeader,
   AppText,
   Button,
+  ErrorBanner,
   Icon,
   Screen,
   StepProgress,
@@ -28,6 +29,7 @@ import { ShiftManagementStep } from '../components/ShiftManagementStep';
 import { ShiftSchedulingStep } from '../components/ShiftSchedulingStep';
 import { blockingReasons, creditError, useJobCost, useJobRules } from '../rules';
 import { generateShifts, scheduleKey } from '../shifts';
+import { usePostJobs } from '../usePostJobs';
 import { postJobSchema, STEP_FIELDS, type JobRules } from '../validation/schemas';
 
 // "action" is the main button of each step.
@@ -57,6 +59,10 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
   const [loadCredit, branchCredit] = useLazyBranchCreditQuery();
   const [step, setStep] = useState(0);
   const [posted, setPosted] = useState(false);
+  const jobPosting = usePostJobs(form);
+  const [submitting, setSubmitting] = useState(false);
+  // Set at once, so a second tap cannot post the same jobs again.
+  const busy = useRef(false);
   const [showPrevious, setShowPrevious] = useState(false);
   const toast = useToast();
   const { title, action } = STEPS[step];
@@ -149,13 +155,28 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
       Alert.alert('Credit Limit Exceeded', overLimit);
       return;
     }
-    // The create job API will be called here.
-    setPosted(true);
+    if (await jobPosting.send()) {
+      setPosted(true);
+    }
+  };
+
+  const submit = async () => {
+    if (busy.current) {
+      return;
+    }
+    busy.current = true;
+    setSubmitting(true);
+    try {
+      await post();
+    } finally {
+      busy.current = false;
+      setSubmitting(false);
+    }
   };
 
   const next = async () => {
     if (last) {
-      await post();
+      await submit();
       return;
     }
     if (!(await form.trigger(STEP_FIELDS[step], { shouldFocus: true }))) {
@@ -178,27 +199,32 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
 
   const postAnother = () => {
     form.reset(postJobSchema.getDefault());
+    jobPosting.clear();
     setStep(0);
     setPosted(false);
   };
 
   // Android back and the iOS swipe should go to the previous step, not close the form.
   useEffect(() => {
-    const canClose = first || posted;
+    // Leaving while jobs are being sent would hide what happened to them.
+    const canClose = (first || posted) && !submitting;
     navigation.setOptions({ gestureEnabled: canClose });
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (canClose || !navigation.isFocused()) {
         return false;
       }
-      setStep(step - 1);
+      if (!submitting) {
+        setStep(step - 1);
+      }
       return true;
     });
     return () => subscription.remove();
-  }, [navigation, step, first, posted]);
+  }, [navigation, step, first, posted, submitting]);
 
   if (posted) {
     return (
       <JobPosted
+        codes={jobPosting.codes}
         onViewJob={() => navigation.popTo('Main', { screen: 'Jobs' })}
         onPostAnother={postAnother}
         onClose={navigation.goBack}
@@ -213,7 +239,10 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
       muted
       header={
         <>
-          <AppHeader title="New Locum Job Posting" onClose={navigation.goBack} />
+          <AppHeader
+            title="New Locum Job Posting"
+            onClose={submitting ? undefined : navigation.goBack}
+          />
           <StepProgress label={title} step={step + 1} total={STEPS.length} />
         </>
       }
@@ -224,6 +253,7 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
               variant="secondary"
               label={first ? 'Cancel' : 'Back'}
               onPress={first ? navigation.goBack : () => setStep(step - 1)}
+              disabled={submitting}
             />
           </View>
           <View style={styles.next}>
@@ -231,6 +261,7 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
               label={action}
               onPress={next}
               loading={
+                submitting ||
                 (first && jobRules.isFetching) ||
                 (last && cost.query.isFetching) ||
                 branchStatus.isFetching ||
@@ -241,6 +272,13 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
         </>
       }
     >
+      {jobPosting.codes.length > 0 && (
+        <ErrorBanner
+          message={`Already posted: ${jobPosting.codes.join(
+            ', ',
+          )}. Only the shifts still listed will be sent, so do not add those again.`}
+        />
+      )}
       {first && (
         <>
           <Pressable

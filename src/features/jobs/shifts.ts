@@ -105,6 +105,8 @@ export type Job = {
   rate: number;
   applicants: number;
   campDuty: boolean;
+  /** The shifts in the list that make up this job. */
+  shiftIds: string[];
 };
 
 export function toJobs(shifts: Shift[]): Job[] {
@@ -120,6 +122,7 @@ export function toJobs(shifts: Shift[]): Job[] {
       rate: Number(shift.rate),
       applicants: Number(shift.professionals),
       campDuty: shift.campDuty,
+      shiftIds: [shift.id],
     };
     const key = [
       job.date,
@@ -132,6 +135,7 @@ export function toJobs(shifts: Shift[]): Job[] {
     const same = jobs.get(key);
     if (same) {
       same.applicants += job.applicants;
+      same.shiftIds.push(shift.id);
     } else {
       jobs.set(key, job);
     }
