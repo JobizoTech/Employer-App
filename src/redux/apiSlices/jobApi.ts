@@ -119,6 +119,34 @@ export const branchLabel = (branch: Branch | null) =>
   branch?.jobLocation?.hospitalName ||
   'Unnamed branch';
 
+/** One job to post. The server takes each date and time group separately. */
+export type NewJob = {
+  /** Branch, department and the other choices from step 1. */
+  choices: Record<string, string>;
+  skills: string[];
+  rate: number;
+  applicants: number;
+  hours: number;
+  campDuty: boolean;
+  description: string;
+  timing: {
+    type: 'CONSECUTIVE' | 'NON_CONSECUTIVE';
+    start: string;
+    end: string;
+    startTime: string;
+    endTime: string;
+    /** "MONDAY" and so on. Empty for a one day job. */
+    weekdays: string[];
+  };
+  contact: { name: string; email: string; phone: string };
+  isFood: boolean;
+  isTransport: boolean;
+  isAccommodation: boolean;
+  others: string;
+};
+
+export type CreatedJob = { id: string; code: string | null };
+
 const args = (values: Record<string, string>) =>
   Object.entries(values)
     .map(([key, value]) => `${key}: ${str(value)}`)
@@ -482,6 +510,53 @@ export const jobApi = createApi({
           ),
       }),
 
+      // Creates a real job that professionals can see.
+      postJob: builder.mutation<CreatedJob, NewJob>({
+        query:
+          ({ choices, skills, timing, contact, ...job }) =>
+          token =>
+            gql`
+          mutation {
+            mutationWithAuth(token: ${token}) {
+              fabricate {
+                postMiniJobV1(
+                  ${args(choices)},
+                  additionalSkill: ${JSON.stringify(skills)},
+                  maxRate: ${job.rate},
+                  applicants: ${job.applicants},
+                  duration: ${job.hours},
+                  campDuty: ${job.campDuty},
+                  description: ${str(job.description)},
+                  timing: {
+                    type: ${timing.type},
+                    start: ${str(timing.start)},
+                    end: ${str(timing.end)},
+                    startTime: ${str(timing.startTime)},
+                    endTime: ${str(timing.endTime)},
+                    weekdays: [${timing.weekdays.join(', ')}]
+                  },
+                  contact: {
+                    contactPerson: ${str(contact.name)},
+                    email: ${str(contact.email)},
+                    phone: ${str(contact.phone)}
+                  },
+                  isFood: ${job.isFood},
+                  isTransport: ${job.isTransport},
+                  isAccommodation: ${job.isAccommodation},
+                  others: ${str(job.others)}
+                ) {
+                  id
+                  code
+                }
+              }
+            }
+          }
+        `,
+        transformResponse: (res: {
+          mutationWithAuth: { fabricate: { postMiniJobV1: CreatedJob } };
+        }) => res.mutationWithAuth.fabricate.postMiniJobV1,
+      }),
+
       // Credit of one branch. Read through its departments, so that a problem
       // with another branch's numbers cannot break it.
       branchCredit: builder.query<Credit | null, string>({
@@ -535,6 +610,7 @@ export const {
   useJobCostQuery,
   useLazyBranchCreditQuery,
   usePostedJobsQuery,
+  usePostJobMutation,
   useLazyOrganizationUsersQuery,
   useLazySkillsQuery,
 } = jobApi;

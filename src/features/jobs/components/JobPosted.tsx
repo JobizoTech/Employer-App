@@ -3,23 +3,27 @@ import { AppHeader, AppText, Button, Icon, Screen } from '@/shared/components';
 import { colors, spacing } from '@/theme';
 
 type Props = {
+  /** The codes of the jobs the server created. */
+  codes: string[];
   onViewJob: () => void;
   onPostAnother: () => void;
   onClose: () => void;
 };
 
-export function JobPosted({ onViewJob, onPostAnother, onClose }: Props) {
+export function JobPosted({ codes, onViewJob, onPostAnother, onClose }: Props) {
+  const title = codes.length > 1 ? `${codes.length} jobs posted` : 'Job posted';
+
   return (
-    <Screen muted header={<AppHeader title="Job posted" onClose={onClose} />}>
+    <Screen muted header={<AppHeader title={title} onClose={onClose} />}>
       <View style={styles.body}>
         <View style={styles.tick}>
           <Icon name="check" size={34} color={colors.good} strokeWidth={2.5} />
         </View>
         <AppText size={20} weight="bold" center>
-          Job posted
+          {title}
         </AppText>
         <AppText color={colors.muted} center>
-          Demo only: the job is not sent to the server yet.
+          {codes.length > 1 ? 'Job codes' : 'Job code'}: {codes.join(', ')}
         </AppText>
         <View style={styles.buttons}>
           <Button variant="navy" label="View job" onPress={onViewJob} />

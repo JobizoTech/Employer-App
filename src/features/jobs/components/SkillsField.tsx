@@ -26,6 +26,9 @@ type Props = {
   profession: string;
 };
 
+// The rest are behind a "+N" chip.
+const VISIBLE = 3;
+
 const sameName = (skill: Option, name: string) =>
   skill.label.toLowerCase() === name.toLowerCase();
 
@@ -43,6 +46,9 @@ export function SkillsField({ form, departmentType, profession }: Props) {
   );
   const [createSkill, { isLoading: creating }] = useCreateSkillMutation();
   const selected = field.value;
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? selected : selected.slice(0, VISIBLE);
+  const hidden = selected.length - VISIBLE;
 
   // All skills start selected, once. Ones the user removes stay removed.
   const skillsKey = `${departmentType}:${profession}`;
@@ -60,7 +66,8 @@ export function SkillsField({ form, departmentType, profession }: Props) {
   const select = (skill: Option) => {
     const current = getValues('skills');
     if (!current.some(item => item.value === skill.value)) {
-      setValue('skills', [...current, skill]);
+      // At the front, so the user sees it without opening the rest.
+      setValue('skills', [skill, ...current]);
     }
     setText('');
   };
@@ -105,7 +112,7 @@ export function SkillsField({ form, departmentType, profession }: Props) {
         </AppText>
       )}
       <View style={styles.chips}>
-        {selected.map(skill => (
+        {shown.map(skill => (
           <Pressable
             key={skill.value}
             accessibilityRole="button"
@@ -120,6 +127,21 @@ export function SkillsField({ form, departmentType, profession }: Props) {
             </AppText>
           </Pressable>
         ))}
+        {hidden > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              expanded ? 'Show fewer skills' : `Show ${hidden} more skills`
+            }
+            accessibilityState={{ expanded }}
+            onPress={() => setExpanded(!expanded)}
+            style={[styles.chip, styles.more]}
+          >
+            <AppText size={13} weight="bold" color={colors.blue}>
+              {expanded ? 'Show less' : `+${hidden}`}
+            </AppText>
+          </Pressable>
+        )}
       </View>
 
       {list.isError && (
@@ -171,6 +193,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     borderRadius: sizes.touch / 2,
   },
+  more: { borderColor: colors.infoBg, backgroundColor: colors.infoBg },
   row: { flexDirection: 'row', gap: spacing.sm },
   input: { flex: 1 },
   add: {

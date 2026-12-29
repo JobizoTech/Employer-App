@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useController, type UseFormReturn } from 'react-hook-form';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { AppText, Button, FieldError, useToast } from '@/shared/components';
+import { AppText, Button, EmptyState, FieldError, useToast } from '@/shared/components';
 import { colors, radius, sizes, spacing } from '@/theme';
 import {
   byStart,
@@ -81,14 +81,10 @@ export function ShiftManagementStep({ form, rules }: Props) {
       }
     >
       {shifts.length === 0 && (
-        <View style={styles.empty}>
-          <AppText size={13} weight="bold" color={colors.muted} center>
-            No shifts have been created yet.
-          </AppText>
-          <AppText size={13} color={colors.muted} center>
-            Go back to create your first shift or tap "Add New Shift" to add manually.
-          </AppText>
-        </View>
+        <EmptyState
+          title="No shifts yet"
+          text={'Tap "Add New Shift", or go back and generate shifts.'}
+        />
       )}
 
       {shifts.map(shift => (
@@ -155,7 +151,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.accent,
   },
-  empty: { gap: spacing.xs, paddingVertical: 10 },
   shift: {
     gap: spacing.md,
     padding: 12,
