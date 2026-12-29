@@ -66,12 +66,13 @@ src/
       components/   one file per form step
       screens/      PostJobScreen (header, progress, footer)
       validation/   yup rules
-      constants.ts  sample dropdown lists
+      constants.ts  sample dropdown lists and shift rules
+      shifts.ts     shift dates and estimated charges
   navigation/   screens, bottom tabs, tab bar and parameters
   redux/        store.ts and apiSlices/
   shared/       components and helpers used across features
   theme/        colours, fonts, spacing
-  utils/        apiClient.ts
+  utils/        apiClient.ts, date.ts
   config.ts     backend URL
 ```
 
@@ -95,7 +96,7 @@ Rules we follow:
 | Company | Company name, type, city, role, website, then registers |
 | Coming Soon | Placeholder for features not built yet |
 | Bottom bar | Profile, Jobs, Dashboard, Post a Job, Shift Logs. Only Post a Job is built; Profile has Log out |
-| Post a Job, step 1 | Professional Details. UI and validation only, no API |
+| Post a Job, steps 1 and 2 | Professional Details, Shift Scheduling. UI and validation only, no API |
 
 ### Login flow
 
@@ -124,6 +125,23 @@ The design is the employer prototype `index.html`. It has 6 steps: Professional 
 - Department unlocks after Branch. Qualification and Specialization unlock after Profession.
 - Picking a Specialization adds its usual skills. Typed skills are kept.
 - Dropdown lists are sample data in `features/jobs/constants.ts`.
+- Each step is a `StepCard`. "Next" checks only that step's fields (`STEP_FIELDS` in the schema file).
+- Android back and the iOS swipe go to the previous step.
+
+#### Shift Scheduling rules
+
+| Field | Rule |
+| --- | --- |
+| No of Professionals | 1 to 20, starts at 1 |
+| Rate per hour | Doctor: above 500, up to 5,000. Nurse: above 150, up to 1,500 |
+| No. of Hours | Doctor: 4 to 24. Nurse: 6 to 24. Whole or half hours |
+| Start Date | Tomorrow by default, today to 90 days ahead |
+| End Date and days | Multiple Days only. At least one chosen day must fall in the range |
+| Start Time | 9:00 AM by default, half-hour slots, past times hidden for today |
+
+The summary shows shifts × hours × rate × professionals, before any platform fee. "Generate Shifts" opens Coming Soon until step 3 is built.
+
+The date and time pickers (`DateField`, `TimeField` in `shared/components`) are written in JavaScript, so they need no native setup. They and `SelectField` share `PickerField`.
 
 ## 6. API integration
 
@@ -187,7 +205,8 @@ Values are written inside the query text. **Always wrap typed text in `str()`**,
 - [ ] Try the newest changes (city dropdown, hospital popup) on the simulator.
 - [ ] Review the `npm audit` warnings.
 - [ ] Build the real Dashboard.
-- [ ] Post a Job: steps 2 to 6, Previously Posted Jobs, draft saving.
+- [ ] Post a Job: steps 3 to 6, Previously Posted Jobs, draft saving.
+- [ ] Try Post a Job step 2 on the simulator.
 - [ ] Post a Job: replace the sample lists with API data.
 - [ ] Replace the sample "4" badge on Shift Logs with the real count.
 - [ ] Dark mode, and the tab bar hiding its labels on scroll (both in the prototype).
@@ -198,6 +217,7 @@ Newest first.
 
 ### 29 December 2026
 
+- Added Post a Job step 2 (Shift Scheduling) with date and time pickers.
 - Added this guide.
 - Added the bottom bar and Post a Job step 1 (Professional Details).
 - Sign-up and login connected to the APIs.

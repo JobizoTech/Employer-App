@@ -67,3 +67,26 @@ export const SKILLS_BY_SPECIALIZATION: Record<string, string[]> = {
   Ward: ['Medication administration', 'BLS'],
   Emergency: ['Emergency triage', 'BLS'],
 };
+
+// Rules per profession: hours in one shift and hourly rate in rupees.
+export const SHIFT_LIMITS: Record<
+  string,
+  { minHours: number; maxHours: number; minRate: number; maxRate: number }
+> = {
+  Doctor: { minHours: 4, maxHours: 24, minRate: 500, maxRate: 5000 },
+  Nurse: { minHours: 6, maxHours: 24, minRate: 150, maxRate: 1500 },
+};
+
+export const MAX_PROFESSIONALS = 20;
+export const MAX_DAYS_AHEAD = 90;
+
+// Monday first. The value is the JavaScript day number (Sunday is 0).
+export const WEEKDAYS = [
+  { label: 'Mon', value: 1 },
+  { label: 'Tue', value: 2 },
+  { label: 'Wed', value: 3 },
+  { label: 'Thu', value: 4 },
+  { label: 'Fri', value: 5 },
+  { label: 'Sat', value: 6 },
+  { label: 'Sun', value: 0 },
+];

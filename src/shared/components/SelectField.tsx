@@ -1,17 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import {
-  FlatList,
-  Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, sizes, spacing } from '@/theme';
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, StyleSheet } from 'react-native';
+import { colors, sizes } from '@/theme';
 import { AppText } from './AppText';
-import { Icon } from './Icon';
+import { PickerField } from './PickerField';
 import { TextField } from './TextField';
 
 export type SelectOption = {
@@ -56,66 +47,51 @@ export function SelectField({
   };
 
   return (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={title}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={() => {
-          Keyboard.dismiss();
-          setOpen(true);
-        }}
-        style={[styles.trigger, invalid && styles.invalid, disabled && styles.disabled]}
-      >
-        <AppText
-          size={16}
-          numberOfLines={1}
-          color={value ? colors.ink : colors.muted}
-          style={styles.value}
-        >
-          {selected?.label || value || placeholder}
-        </AppText>
-        <Icon name="chevronDown" size={18} color={colors.muted} />
-      </Pressable>
-
-      <BottomSheet visible={open} title={title} onClose={close}>
-        {searchable && (
-          <TextField
-            placeholder={placeholder}
-            value={query}
-            onChangeText={setQuery}
-            autoCorrect={false}
-          />
-        )}
-        <FlatList
-          data={visibleOptions}
-          keyExtractor={option => String(option.id ?? option.value)}
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<AppText color={colors.muted}>{emptyText}</AppText>}
-          renderItem={({ item }) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: item.value === value }}
-              onPress={() => {
-                onChange(item.value);
-                close();
-              }}
-              style={[styles.option, item.value === value && styles.active]}
-            >
-              <AppText size={15} style={styles.value}>
-                {item.label}
-              </AppText>
-              {item.hint && (
-                <AppText size={12} color={colors.muted}>
-                  {item.hint}
-                </AppText>
-              )}
-            </Pressable>
-          )}
+    <PickerField
+      title={title}
+      text={selected?.label || value}
+      placeholder={placeholder}
+      invalid={invalid}
+      disabled={disabled}
+      open={open}
+      onOpen={() => setOpen(true)}
+      onClose={close}
+    >
+      {searchable && (
+        <TextField
+          placeholder={placeholder}
+          value={query}
+          onChangeText={setQuery}
+          autoCorrect={false}
         />
-      </BottomSheet>
-    </>
+      )}
+      <FlatList
+        data={visibleOptions}
+        keyExtractor={option => String(option.id ?? option.value)}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={<AppText color={colors.muted}>{emptyText}</AppText>}
+        renderItem={({ item }) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: item.value === value }}
+            onPress={() => {
+              onChange(item.value);
+              close();
+            }}
+            style={[styles.option, item.value === value && styles.active]}
+          >
+            <AppText size={15} style={styles.value}>
+              {item.label}
+            </AppText>
+            {item.hint && (
+              <AppText size={12} color={colors.muted}>
+                {item.hint}
+              </AppText>
+            )}
+          </Pressable>
+        )}
+      />
+    </PickerField>
   );
 }
 
@@ -128,46 +104,7 @@ function filterOptions(options: readonly SelectOption[], query: string) {
     : options;
 }
 
-type SheetProps = {
-  visible: boolean;
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-};
-
-function BottomSheet({ visible, title, onClose, children }: SheetProps) {
-  const { bottom } = useSafeAreaInsets();
-
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.fill} behavior="padding">
-        <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: bottom + spacing.xl }]}>
-          <View style={styles.grabber} />
-          <AppText size={18} weight="bold">
-            {title}
-          </AppText>
-          {children}
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
-
 const styles = StyleSheet.create({
-  trigger: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: sizes.control,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.input,
-    backgroundColor: colors.surface,
-  },
-  invalid: { borderColor: colors.crit },
-  disabled: { opacity: 0.55 },
   value: { flex: 1 },
   option: {
     flexDirection: 'row',
@@ -179,22 +116,4 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   active: { backgroundColor: colors.soft },
-  fill: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.backdrop },
-  backdrop: { flex: 1 },
-  sheet: {
-    maxHeight: '80%',
-    paddingTop: spacing.md,
-    paddingHorizontal: spacing.xl,
-    gap: spacing.lg,
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.line,
-  },
 });

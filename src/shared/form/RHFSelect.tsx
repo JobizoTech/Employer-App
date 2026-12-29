@@ -50,6 +50,8 @@ export function RHFSelect<T extends FieldValues>({
             field.onChange(value);
             onValueChange?.(value, previous);
           }
+          // Marks the field as used, so its error updates straight away.
+          field.onBlur();
         }}
         invalid={!!error}
       />
