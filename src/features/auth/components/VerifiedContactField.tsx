@@ -16,6 +16,7 @@ import {
 } from '@/shared/components';
 import { colors, radius, sizes, spacing } from '@/theme';
 import type { ContactVerification } from '../hooks/useContactVerification';
+import { OTP_LENGTH } from '../constants';
 import { OtpBoxes } from './OtpBoxes';
 
 type Props<T extends FieldValues> = Omit<TextFieldProps, 'value' | 'onChangeText'> & {
@@ -115,7 +116,7 @@ function OtpCard({ destination, verification }: OtpCardProps) {
   return (
     <View style={styles.card}>
       <AppText size={13} color={colors.muted}>
-        Enter the 6-digit code sent to{' '}
+        Enter the {OTP_LENGTH}-digit code sent to{' '}
         <AppText size={13} weight="bold">
           {destination}
         </AppText>

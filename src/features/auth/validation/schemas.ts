@@ -9,7 +9,7 @@ export const otpCodeSchema = yup.object({
   code: yup
     .string()
     .required('Enter the verification code.')
-    .matches(/^\d{6}$/, 'Code must be 6 digits.'),
+    .matches(/^\d{4}$/, 'Code must be 4 digits.'),
 });
 
 export const accountSchema = yup.object({
@@ -40,7 +40,7 @@ export const companySchema = yup.object({
     .matches(/\p{L}/u, 'Enter a valid company name.')
     .matches(/^[\p{L}\p{M}\p{N} &.,'()/-]+$/u, 'Enter a valid company name.'),
   companyType: yup.string().required('Select the type of company.'),
-  city: yup.string().required('Select a city from the list.'),
+  employerCity: yup.string().required('City is required'),
   role: yup
     .string()
     .trim()

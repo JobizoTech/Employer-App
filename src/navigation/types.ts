@@ -4,7 +4,8 @@ import type { AccountValues } from '@/features/auth/validation/schemas';
 export type RootStackParamList = {
   Welcome: undefined;
   Login: undefined;
-  OtpLogin: { identifier: string };
+  OtpLogin: { identifier: string; token: string };
+  SetPassword: { token: string; name: string };
   Register: undefined;
   Company: { account: AccountValues };
   ComingSoon: { title: string; signedIn?: boolean };

@@ -1,0 +1,722 @@
+[
+  {
+    "id": 1,
+    "name": "Mumbai"
+  },
+  {
+    "id": 2,
+    "name": "Delhi"
+  },
+  {
+    "id": 3,
+    "name": "Bengaluru"
+  },
+  {
+    "id": 4,
+    "name": "Hyderabad"
+  },
+  {
+    "id": 5,
+    "name": "Chennai"
+  },
+  {
+    "id": 6,
+    "name": "Kolkata"
+  },
+  {
+    "id": 7,
+    "name": "Pune"
+  },
+  {
+    "id": 8,
+    "name": "Ahmedabad"
+  },
+  {
+    "id": 9,
+    "name": "Jaipur"
+  },
+  {
+    "id": 10,
+    "name": "Surat"
+  },
+  {
+    "id": 11,
+    "name": "Lucknow"
+  },
+  {
+    "id": 12,
+    "name": "Kanpur"
+  },
+  {
+    "id": 13,
+    "name": "Nagpur"
+  },
+  {
+    "id": 14,
+    "name": "Visakhapatnam"
+  },
+  {
+    "id": 15,
+    "name": "Bhopal"
+  },
+  {
+    "id": 16,
+    "name": "Patna"
+  },
+  {
+    "id": 17,
+    "name": "Ludhiana"
+  },
+  {
+    "id": 18,
+    "name": "Agra"
+  },
+  {
+    "id": 19,
+    "name": "Varanasi"
+  },
+  {
+    "id": 20,
+    "name": "Nashik"
+  },
+  {
+    "id": 21,
+    "name": "Vadodara"
+  },
+  {
+    "id": 22,
+    "name": "Indore"
+  },
+  {
+    "id": 23,
+    "name": "Coimbatore"
+  },
+  {
+    "id": 24,
+    "name": "Madurai"
+  },
+  {
+    "id": 25,
+    "name": "Raipur"
+  },
+  {
+    "id": 26,
+    "name": "Chandigarh"
+  },
+  {
+    "id": 27,
+    "name": "Guwahati"
+  },
+  {
+    "id": 28,
+    "name": "Amritsar"
+  },
+  {
+    "id": 29,
+    "name": "Ranchi"
+  },
+  {
+    "id": 30,
+    "name": "Dehradun"
+  },
+  {
+    "id": 31,
+    "name": "Mysuru"
+  },
+  {
+    "id": 32,
+    "name": "Jodhpur"
+  },
+  {
+    "id": 33,
+    "name": "Udaipur"
+  },
+  {
+    "id": 34,
+    "name": "Thiruvananthapuram"
+  },
+  {
+    "id": 35,
+    "name": "Bhubaneswar"
+  },
+  {
+    "id": 36,
+    "name": "Noida"
+  },
+  {
+    "id": 37,
+    "name": "Gurugram"
+  },
+  {
+    "id": 38,
+    "name": "Ghaziabad"
+  },
+  {
+    "id": 39,
+    "name": "Faridabad"
+  },
+  {
+    "id": 40,
+    "name": "Vijayawada"
+  },
+  {
+    "id": 41,
+    "name": "Mangalore"
+  },
+  {
+    "id": 42,
+    "name": "Shimla"
+  },
+  {
+    "id": 43,
+    "name": "Haridwar"
+  },
+  {
+    "id": 44,
+    "name": "Prayagraj (Allahabad)"
+  },
+  {
+    "id": 45,
+    "name": "Gwalior"
+  },
+  {
+    "id": 46,
+    "name": "Jabalpur"
+  },
+  {
+    "id": 47,
+    "name": "Meerut"
+  },
+  {
+    "id": 48,
+    "name": "Jamshedpur"
+  },
+  {
+    "id": 49,
+    "name": "Srinagar"
+  },
+  {
+    "id": 50,
+    "name": "Bareilly"
+  },
+  {
+    "id": 51,
+    "name": "Moradabad"
+  },
+  {
+    "id": 52,
+    "name": "Aligarh"
+  },
+  {
+    "id": 53,
+    "name": "Kota"
+  },
+  {
+    "id": 54,
+    "name": "Salem"
+  },
+  {
+    "id": 55,
+    "name": "Tiruchirappalli"
+  },
+  {
+    "id": 56,
+    "name": "Guntur"
+  },
+  {
+    "id": 57,
+    "name": "Warangal"
+  },
+  {
+    "id": 58,
+    "name": "Hubballi-Dharwad"
+  },
+  {
+    "id": 59,
+    "name": "Tirupati"
+  },
+  {
+    "id": 60,
+    "name": "Dhanbad"
+  },
+  {
+    "id": 61,
+    "name": "Asansol"
+  },
+  {
+    "id": 62,
+    "name": "Kolhapur"
+  },
+  {
+    "id": 63,
+    "name": "Bokaro"
+  },
+  {
+    "id": 64,
+    "name": "Cuttack"
+  },
+  {
+    "id": 65,
+    "name": "Siliguri"
+  },
+  {
+    "id": 66,
+    "name": "Ajmer"
+  },
+  {
+    "id": 67,
+    "name": "Jhansi"
+  },
+  {
+    "id": 68,
+    "name": "Ujjain"
+  },
+  {
+    "id": 69,
+    "name": "Bilaspur"
+  },
+  {
+    "id": 70,
+    "name": "Saharanpur"
+  },
+  {
+    "id": 71,
+    "name": "Gandhinagar"
+  },
+  {
+    "id": 72,
+    "name": "Bikaner"
+  },
+  {
+    "id": 73,
+    "name": "Panaji"
+  },
+  {
+    "id": 74,
+    "name": "Imphal"
+  },
+  {
+    "id": 75,
+    "name": "Itanagar"
+  },
+  {
+    "id": 76,
+    "name": "Aizawl"
+  },
+  {
+    "id": 77,
+    "name": "Kohima"
+  },
+  {
+    "id": 78,
+    "name": "Gangtok"
+  },
+  {
+    "id": 79,
+    "name": "Shillong"
+  },
+  {
+    "id": 80,
+    "name": "Port Blair"
+  },
+  {
+    "id": 81,
+    "name": "Kavaratti"
+  },
+  {
+    "id": 82,
+    "name": "Diu"
+  },
+  {
+    "id": 83,
+    "name": "Daman"
+  },
+  {
+    "id": 84,
+    "name": "Puducherry"
+  },
+  {
+    "id": 85,
+    "name": "Kollam"
+  },
+  {
+    "id": 86,
+    "name": "Thanjavur"
+  },
+  {
+    "id": 87,
+    "name": "Erode"
+  },
+  {
+    "id": 88,
+    "name": "Nellore"
+  },
+  {
+    "id": 89,
+    "name": "Belagavi"
+  },
+  {
+    "id": 90,
+    "name": "Tumakuru"
+  },
+  {
+    "id": 91,
+    "name": "Davangere"
+  },
+  {
+    "id": 92,
+    "name": "Gadag"
+  },
+  {
+    "id": 93,
+    "name": "Hassan"
+  },
+  {
+    "id": 94,
+    "name": "Karimnagar"
+  },
+  {
+    "id": 95,
+    "name": "Nizamabad"
+  },
+  {
+    "id": 96,
+    "name": "Tirunelveli"
+  },
+  {
+    "id": 97,
+    "name": "Anantapur"
+  },
+  {
+    "id": 98,
+    "name": "Kurnool"
+  },
+  {
+    "id": 99,
+    "name": "Rajahmundry"
+  },
+  {
+    "id": 100,
+    "name": "Srikakulam"
+  },
+  {
+    "id": 101,
+    "name": "Ongole"
+  },
+  {
+    "id": 102,
+    "name": "Eluru"
+  },
+  {
+    "id": 103,
+    "name": "Bhavnagar"
+  },
+  {
+    "id": 104,
+    "name": "Jamnagar"
+  },
+  {
+    "id": 105,
+    "name": "Junagadh"
+  },
+  {
+    "id": 106,
+    "name": "Navsari"
+  },
+  {
+    "id": 107,
+    "name": "Anand"
+  },
+  {
+    "id": 108,
+    "name": "Surendranagar"
+  },
+  {
+    "id": 109,
+    "name": "Bhuj"
+  },
+  {
+    "id": 110,
+    "name": "Porbandar"
+  },
+  {
+    "id": 111,
+    "name": "Palanpur"
+  },
+  {
+    "id": 112,
+    "name": "Bharuch"
+  },
+  {
+    "id": 113,
+    "name": "Nanded"
+  },
+  {
+    "id": 114,
+    "name": "Satara"
+  },
+  {
+    "id": 115,
+    "name": "Sangli"
+  },
+  {
+    "id": 116,
+    "name": "Ahmednagar"
+  },
+  {
+    "id": 117,
+    "name": "Parbhani"
+  },
+  {
+    "id": 118,
+    "name": "Latur"
+  },
+  {
+    "id": 119,
+    "name": "Beed"
+  },
+  {
+    "id": 120,
+    "name": "Chandrapur"
+  },
+  {
+    "id": 121,
+    "name": "Gondia"
+  },
+  {
+    "id": 122,
+    "name": "Akola"
+  },
+  {
+    "id": 123,
+    "name": "Yavatmal"
+  },
+  {
+    "id": 124,
+    "name": "Wardha"
+  },
+  {
+    "id": 125,
+    "name": "Ratnagiri"
+  },
+  {
+    "id": 126,
+    "name": "Firozabad"
+  },
+  {
+    "id": 127,
+    "name": "Shahjahanpur"
+  },
+  {
+    "id": 128,
+    "name": "Ballia"
+  },
+  {
+    "id": 129,
+    "name": "Faizabad"
+  },
+  {
+    "id": 130,
+    "name": "Mau"
+  },
+  {
+    "id": 131,
+    "name": "Jaunpur"
+  },
+  {
+    "id": 132,
+    "name": "Muzaffarnagar"
+  },
+  {
+    "id": 133,
+    "name": "Sitapur"
+  },
+  {
+    "id": 134,
+    "name": "Unnao"
+  },
+  {
+    "id": 135,
+    "name": "Rampur"
+  },
+  {
+    "id": 136,
+    "name": "Etawah"
+  },
+  {
+    "id": 137,
+    "name": "Etah"
+  },
+  {
+    "id": 138,
+    "name": "Farrukhabad"
+  },
+  {
+    "id": 139,
+    "name": "Fatehpur"
+  },
+  {
+    "id": 140,
+    "name": "Raebareli"
+  },
+  {
+    "id": 141,
+    "name": "Ambala"
+  },
+  {
+    "id": 142,
+    "name": "Hisar"
+  },
+  {
+    "id": 143,
+    "name": "Rohtak"
+  },
+  {
+    "id": 144,
+    "name": "Karnal"
+  },
+  {
+    "id": 145,
+    "name": "Yamunanagar"
+  },
+  {
+    "id": 146,
+    "name": "Rewari"
+  },
+  {
+    "id": 147,
+    "name": "Panipat"
+  },
+  {
+    "id": 148,
+    "name": "Kurukshetra"
+  },
+  {
+    "id": 149,
+    "name": "Sirsa"
+  },
+  {
+    "id": 150,
+    "name": "Mahendragarh"
+  },
+  {
+    "id": 151,
+    "name": "Palwal"
+  },
+  {
+    "id": 152,
+    "name": "Jhajjar"
+  },
+  {
+    "id": 153,
+    "name": "Kaithal"
+  },
+  {
+    "id": 154,
+    "name": "Churu"
+  },
+  {
+    "id": 155,
+    "name": "Dausa"
+  },
+  {
+    "id": 156,
+    "name": "Barmer"
+  },
+  {
+    "id": 157,
+    "name": "Sikar"
+  },
+  {
+    "id": 158,
+    "name": "Tonk"
+  },
+  {
+    "id": 159,
+    "name": "Nagaur"
+  },
+  {
+    "id": 160,
+    "name": "Alwar"
+  },
+  {
+    "id": 161,
+    "name": "Banswara"
+  },
+  {
+    "id": 162,
+    "name": "Chittorgarh"
+  },
+  {
+    "id": 163,
+    "name": "Pali"
+  },
+  {
+    "id": 164,
+    "name": "Durg"
+  },
+  {
+    "id": 165,
+    "name": "Korba"
+  },
+  {
+    "id": 166,
+    "name": "Jagdalpur"
+  },
+  {
+    "id": 167,
+    "name": "Dhamtari"
+  },
+  {
+    "id": 168,
+    "name": "Ambikapur"
+  },
+  {
+    "id": 169,
+    "name": "Kanker"
+  },
+  {
+    "id": 170,
+    "name": "Mahasamund"
+  },
+  {
+    "id": 171,
+    "name": "Balodabazar"
+  },
+  {
+    "id": 172,
+    "name": "Dantewada"
+  },
+  {
+    "id": 173,
+    "name": "Malkangiri"
+  },
+  {
+    "id": 174,
+    "name": "Rayagada"
+  },
+  {
+    "id": 175,
+    "name": "Baripada"
+  },
+  {
+    "id": 176,
+    "name": "Kendujhar"
+  },
+  {
+    "id": 177,
+    "name": "Jeypore"
+  },
+  {
+    "id": 178,
+    "name": "Balasore"
+  },
+  {
+    "id": 179,
+    "name": "Bargarh"
+  },
+  {
+    "id": 180,
+    "name": "Angul"
+  }
+]

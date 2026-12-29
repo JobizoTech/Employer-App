@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { useToast } from '@/shared/components';
-import { authService, errorMessage, type Channel } from '../api/authService';
+import {
+  useSendEmailOtpMutation,
+  useSendPhoneOtpMutation,
+  useVerifyOtpMutation,
+} from '@/redux/apiSlices/authApi';
+import { AuthError, errorMessage } from '../api/errors';
 import {
   OTP_EXPIRY_SECONDS,
   OTP_LENGTH,
@@ -10,8 +15,11 @@ import {
 } from '../constants';
 import { secondsLeft, useNow } from './useCountdown';
 
+type Channel = 'email' | 'mobile';
+
 type Pending = {
   to: string;
+  token: string;
   sentAt: number;
   attempts: number;
   resends: number;
@@ -27,6 +35,9 @@ export function useContactVerification(channel: Channel, value: string) {
   const [verified, setVerified] = useState('');
   const [state, setState] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sendEmailOtp] = useSendEmailOtpMutation();
+  const [sendPhoneOtp] = useSendPhoneOtpMutation();
+  const [verifyOtp] = useVerifyOtpMutation();
 
   const pending = state && state.to === target ? state : null;
   const now = useNow(!!pending);
@@ -43,9 +54,11 @@ export function useContactVerification(channel: Channel, value: string) {
   const send = async (resends = 0) => {
     setBusy(true);
     try {
-      await authService.requestSignupOtp(channel, target);
+      const sendOtp = channel === 'email' ? sendEmailOtp : sendPhoneOtp;
+      const token = await sendOtp(target).unwrap();
       setState({
         to: target,
+        token,
         sentAt: Date.now(),
         attempts: 0,
         resends,
@@ -66,13 +79,17 @@ export function useContactVerification(channel: Channel, value: string) {
     }
     if (pending.code.length < OTP_LENGTH) {
       update({
-        error: pending.code ? 'Enter all 6 digits.' : 'Enter the code to continue.',
+        error: pending.code
+          ? `Enter all ${OTP_LENGTH} digits.`
+          : 'Enter the code to continue.',
       });
       return;
     }
     setBusy(true);
     try {
-      await authService.verifyOtp(pending.code);
+      if (!(await verifyOtp({ token: pending.token, otp: pending.code }).unwrap())) {
+        throw new AuthError('That code is not right. Try again.');
+      }
       setVerified(target);
       setState(null);
       toast(channel === 'email' ? 'Email verified' : 'Phone number verified');
