@@ -19,7 +19,7 @@ export function useSignIn() {
     toast('Login Successful!');
     navigation.reset({
       index: 0,
-      routes: [{ name: 'ComingSoon', params: { title: 'Dashboard', signedIn: true } }],
+      routes: [{ name: 'Main' }],
     });
   };
 }

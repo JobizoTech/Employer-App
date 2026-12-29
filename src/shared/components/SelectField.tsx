@@ -28,6 +28,7 @@ type Props = {
   options: readonly SelectOption[];
   onChange: (value: string) => void;
   invalid?: boolean;
+  disabled?: boolean;
   searchable?: boolean;
   emptyText?: string;
 };
@@ -39,6 +40,7 @@ export function SelectField({
   options,
   onChange,
   invalid,
+  disabled,
   searchable,
   emptyText = 'No matches found.',
 }: Props) {
@@ -58,11 +60,13 @@ export function SelectField({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={title}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
         onPress={() => {
           Keyboard.dismiss();
           setOpen(true);
         }}
-        style={[styles.trigger, invalid && styles.invalid]}
+        style={[styles.trigger, invalid && styles.invalid, disabled && styles.disabled]}
       >
         <AppText
           size={16}
@@ -163,6 +167,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   invalid: { borderColor: colors.crit },
+  disabled: { opacity: 0.55 },
   value: { flex: 1 },
   option: {
     flexDirection: 'row',

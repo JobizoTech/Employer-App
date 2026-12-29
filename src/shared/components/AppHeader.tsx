@@ -8,22 +8,24 @@ type Props = {
   title: string;
   subtitle?: string;
   onBack?: () => void;
+  onClose?: () => void;
 };
 
-export function AppHeader({ title, subtitle, onBack }: Props) {
+export function AppHeader({ title, subtitle, onBack, onClose }: Props) {
   const { top } = useSafeAreaInsets();
+  const onLeave = onClose ?? onBack;
 
   return (
     <View style={[styles.header, { paddingTop: top + 8 }]}>
       <View style={styles.side}>
-        {onBack && (
+        {onLeave && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={onBack}
+            accessibilityLabel={onClose ? 'Close' : 'Back'}
+            onPress={onLeave}
             style={styles.back}
           >
-            <Icon name="back" color={colors.onDark} />
+            <Icon name={onClose ? 'close' : 'back'} color={colors.onDark} />
           </Pressable>
         )}
       </View>
