@@ -1,8 +1,13 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { errorMessage } from '@/features/auth/api/errors';
+import { Alert, BackHandler, Pressable, StyleSheet, View } from 'react-native';
 import type { ScreenProps } from '@/navigation/types';
+import {
+  useLazyBranchCreditQuery,
+  useLazyBranchStatusQuery,
+} from '@/redux/apiSlices/jobApi';
 import {
   AppHeader,
   AppText,
@@ -10,56 +15,196 @@ import {
   Icon,
   Screen,
   StepProgress,
+  useToast,
 } from '@/shared/components';
 import { colors, radius, spacing } from '@/theme';
+import { CostStep } from '../components/CostStep';
+import { DescriptionStep } from '../components/DescriptionStep';
+import { JobPosted } from '../components/JobPosted';
+import { PocStep } from '../components/PocStep';
+import { PreviousJobs } from '../components/PreviousJobs';
 import { ProfessionalDetailsStep } from '../components/ProfessionalDetailsStep';
+import { ShiftManagementStep } from '../components/ShiftManagementStep';
 import { ShiftSchedulingStep } from '../components/ShiftSchedulingStep';
-import { postJobSchema, STEP_FIELDS } from '../validation/schemas';
+import { blockingReasons, creditError, useJobCost, useJobRules } from '../rules';
+import { generateShifts, scheduleKey } from '../shifts';
+import { postJobSchema, STEP_FIELDS, type JobRules } from '../validation/schemas';
 
-const TOTAL_STEPS = 6;
-
-// Steps 3 to 6 are not built yet. "action" is the main button of each built step.
+// "action" is the main button of each step.
 const STEPS = [
   { title: 'Professional Details', action: 'Next' },
   { title: 'Shift Scheduling', action: 'Generate Shifts' },
+  { title: 'Shift Management', action: 'Next' },
+  { title: 'POC & On-Site Facilities', action: 'Next' },
+  { title: 'Job Description', action: 'Next' },
+  { title: 'Cost Details', action: 'Post a Job!' },
 ];
 
 export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
+  const [context] = useState(() => ({} as { rules?: JobRules }));
   const form = useForm({
+    context,
     resolver: yupResolver(postJobSchema),
     defaultValues: postJobSchema.getDefault(),
     mode: 'onTouched',
   });
+  const jobRules = useJobRules(form);
+  const { rules } = jobRules;
+  useEffect(() => {
+    context.rules = rules;
+  }, [context, rules]);
+  const [loadBranchStatus, branchStatus] = useLazyBranchStatusQuery();
+  const [loadCredit, branchCredit] = useLazyBranchCreditQuery();
   const [step, setStep] = useState(0);
+  const [posted, setPosted] = useState(false);
+  const [showPrevious, setShowPrevious] = useState(false);
+  const toast = useToast();
   const { title, action } = STEPS[step];
   const first = step === 0;
+  const last = step === STEPS.length - 1;
+  const cost = useJobCost(form, last);
 
-  const openComingSoon = (name: string) =>
-    navigation.navigate('ComingSoon', { title: name });
+  const createShifts = () => {
+    const values = form.getValues();
+    const key = scheduleKey(values);
+    const goToShifts = () => {
+      form.clearErrors('shifts');
+      setStep(2);
+    };
+
+    const replace = () => {
+      const shifts = generateShifts(values);
+      form.setValue('shifts', shifts);
+      form.setValue('generatedFrom', key);
+      form.setValue('shiftsEdited', false);
+      toast(`${shifts.length} shift${shifts.length === 1 ? '' : 's'} generated`);
+      goToShifts();
+    };
+
+    const keep = () => {
+      form.setValue('generatedFrom', key);
+      goToShifts();
+    };
+
+    if (!values.shifts.length) {
+      replace();
+    } else if (values.generatedFrom === key) {
+      goToShifts();
+    } else if (!values.shiftsEdited) {
+      replace();
+    } else {
+      Alert.alert(
+        'Replace your shift changes?',
+        'You edited the shift list yourself. New shifts will replace those changes.',
+        [
+          { text: 'Replace with new shifts', onPress: replace },
+          { text: 'Keep my shifts', onPress: keep },
+          { text: 'Cancel', style: 'cancel' },
+        ],
+      );
+    }
+  };
+
+  // Checks every step again and opens the first one with a problem.
+  const post = async () => {
+    for (const [index, fields] of STEP_FIELDS.entries()) {
+      if (!(await form.trigger(fields))) {
+        setStep(index);
+        toast('Please fix the highlighted fields', 'error');
+        return;
+      }
+    }
+    const total = cost.query.currentData?.total;
+    if (total === undefined) {
+      toast('The cost is not loaded yet.', 'error');
+      cost.query.refetch();
+      return;
+    }
+
+    const branch = form.getValues('branch');
+    let status;
+    let credit;
+    try {
+      status = await loadBranchStatus(branch).unwrap();
+
+      credit = await loadCredit(branch)
+        .unwrap()
+        .catch(error => {
+          if (!errorMessage(error).includes('Int cannot represent')) {
+            throw error;
+          }
+          return null;
+        });
+    } catch (error) {
+      toast(errorMessage(error), 'error');
+      return;
+    }
+    const reasons = blockingReasons(status);
+    if (reasons.length) {
+      Alert.alert('Job Posting Disabled', reasons.join('\n\n'));
+      return;
+    }
+    const overLimit = credit && creditError(credit, total);
+    if (overLimit) {
+      Alert.alert('Credit Limit Exceeded', overLimit);
+      return;
+    }
+    // The create job API will be called here.
+    setPosted(true);
+  };
 
   const next = async () => {
+    if (last) {
+      await post();
+      return;
+    }
     if (!(await form.trigger(STEP_FIELDS[step], { shouldFocus: true }))) {
       return;
     }
-    if (step < STEPS.length - 1) {
-      setStep(step + 1);
-    } else {
-      openComingSoon('Shift Management');
+    // The next step needs the rate and hours limits.
+    if (step === 0 && !rules) {
+      if (jobRules.error) {
+        toast(errorMessage(jobRules.error), 'error');
+        jobRules.retry();
+      }
+      return;
     }
+    if (step === 1) {
+      createShifts();
+      return;
+    }
+    setStep(step + 1);
+  };
+
+  const postAnother = () => {
+    form.reset(postJobSchema.getDefault());
+    setStep(0);
+    setPosted(false);
   };
 
   // Android back and the iOS swipe should go to the previous step, not close the form.
   useEffect(() => {
-    navigation.setOptions({ gestureEnabled: first });
+    const canClose = first || posted;
+    navigation.setOptions({ gestureEnabled: canClose });
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (first || !navigation.isFocused()) {
+      if (canClose || !navigation.isFocused()) {
         return false;
       }
       setStep(step - 1);
       return true;
     });
     return () => subscription.remove();
-  }, [navigation, step, first]);
+  }, [navigation, step, first, posted]);
+
+  if (posted) {
+    return (
+      <JobPosted
+        onViewJob={() => navigation.popTo('Main', { screen: 'Jobs' })}
+        onPostAnother={postAnother}
+        onClose={navigation.goBack}
+      />
+    );
+  }
 
   return (
     <Screen
@@ -69,7 +214,7 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
       header={
         <>
           <AppHeader title="New Locum Job Posting" onClose={navigation.goBack} />
-          <StepProgress label={title} step={step + 1} total={TOTAL_STEPS} />
+          <StepProgress label={title} step={step + 1} total={STEPS.length} />
         </>
       }
       footer={
@@ -82,16 +227,25 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
             />
           </View>
           <View style={styles.next}>
-            <Button label={action} onPress={next} />
+            <Button
+              label={action}
+              onPress={next}
+              loading={
+                (first && jobRules.isFetching) ||
+                (last && cost.query.isFetching) ||
+                branchStatus.isFetching ||
+                branchCredit.isFetching
+              }
+            />
           </View>
         </>
       }
     >
-      {first ? (
+      {first && (
         <>
           <Pressable
             accessibilityRole="button"
-            onPress={() => openComingSoon('Previously Posted Jobs')}
+            onPress={() => setShowPrevious(true)}
             style={styles.previous}
           >
             <Icon name="clock" size={20} color={colors.blue} />
@@ -103,10 +257,16 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
             </View>
           </Pressable>
           <ProfessionalDetailsStep form={form} />
+          {showPrevious && (
+            <PreviousJobs form={form} onClose={() => setShowPrevious(false)} />
+          )}
         </>
-      ) : (
-        <ShiftSchedulingStep form={form} />
       )}
+      {step === 1 && rules && <ShiftSchedulingStep form={form} rules={rules} />}
+      {step === 2 && rules && <ShiftManagementStep form={form} rules={rules} />}
+      {step === 3 && <PocStep form={form} />}
+      {step === 4 && <DescriptionStep form={form} />}
+      {step === 5 && <CostStep {...cost} />}
     </Screen>
   );
 }

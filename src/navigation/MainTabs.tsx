@@ -3,7 +3,9 @@ import {
   type BottomTabBarProps,
 } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
+import { useDispatch } from 'react-redux';
 import { AppHeader, ComingSoon, Screen } from '@/shared/components';
+import { jobApi } from '@/redux/apiSlices/jobApi';
 import { clearSession } from '@/shared/session';
 import { TabBar } from './TabBar';
 import type { ScreenProps, TabParamList } from './types';
@@ -28,8 +30,12 @@ function ShiftLogsTab() {
 function ProfileTab() {
   const navigation = useNavigation<ScreenProps<'Main'>['navigation']>();
 
+  const dispatch = useDispatch();
+
   const logOut = async () => {
     await clearSession();
+    // The next user must not see this user's cached lists.
+    dispatch(jobApi.util.resetApiState());
     navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
   };
 

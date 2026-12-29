@@ -4,6 +4,7 @@ export class AuthError extends Error {}
 
 const FRIENDLY: Record<string, string> = {
   'Network request failed': 'Could not connect. Check your internet and try again.',
+  'Bad token!': 'Your session has expired. Please log out and log in again.',
 };
 
 // Server errors from RTK Query arrive as plain `{ message }` objects.
