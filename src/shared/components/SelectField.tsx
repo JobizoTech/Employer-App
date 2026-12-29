@@ -15,6 +15,7 @@ import { Icon } from './Icon';
 import { TextField } from './TextField';
 
 export type SelectOption = {
+  id?: number;
   value: string;
   label: string;
   hint?: string;
@@ -28,7 +29,7 @@ type Props = {
   onChange: (value: string) => void;
   invalid?: boolean;
   searchable?: boolean;
-  allowCustom?: boolean;
+  emptyText?: string;
 };
 
 export function SelectField({
@@ -39,15 +40,12 @@ export function SelectField({
   onChange,
   invalid,
   searchable,
-  allowCustom,
+  emptyText = 'No matches found.',
 }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
-  const visibleOptions = useMemo(
-    () => filterOptions(options, query, allowCustom),
-    [options, query, allowCustom],
-  );
+  const visibleOptions = useMemo(() => filterOptions(options, query), [options, query]);
   const selected = options.find(option => option.value === value);
 
   const close = () => {
@@ -88,9 +86,9 @@ export function SelectField({
         )}
         <FlatList
           data={visibleOptions}
-          keyExtractor={option => `${option.value}|${option.hint ?? ''}`}
+          keyExtractor={option => String(option.id ?? option.value)}
           keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<AppText color={colors.muted}>No matches found.</AppText>}
+          ListEmptyComponent={<AppText color={colors.muted}>{emptyText}</AppText>}
           renderItem={({ item }) => (
             <Pressable
               accessibilityRole="button"
@@ -117,25 +115,13 @@ export function SelectField({
   );
 }
 
-function filterOptions(
-  options: readonly SelectOption[],
-  query: string,
-  allowCustom?: boolean,
-): readonly SelectOption[] {
+function filterOptions(options: readonly SelectOption[], query: string) {
   const needle = query.trim().toLowerCase();
-  if (!needle) {
-    return options;
-  }
-
-  const matches = options.filter(option =>
-    `${option.label} ${option.hint ?? ''}`.toLowerCase().includes(needle),
-  );
-  const exact = options.some(option => option.label.toLowerCase() === needle);
-  if (allowCustom && !exact && needle.length > 1) {
-    const custom = query.trim();
-    return [...matches, { value: custom, label: `Use “${custom}”`, hint: 'Not in list' }];
-  }
-  return matches;
+  return needle
+    ? options.filter(option =>
+        `${option.label} ${option.hint ?? ''}`.toLowerCase().includes(needle),
+      )
+    : options;
 }
 
 type SheetProps = {
