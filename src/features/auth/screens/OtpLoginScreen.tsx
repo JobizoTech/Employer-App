@@ -43,7 +43,7 @@ export function OtpLoginScreen({ navigation, route }: ScreenProps<'OtpLogin'>) {
   const submit = handleSubmit(async ({ code }) => {
     setServerError('');
     try {
-      await signIn(await verifyLoginOtp({ token, otp: code }).unwrap());
+      await signIn(await verifyLoginOtp({ token, otp: code }).unwrap(), identifier);
     } catch (error) {
       showLoginError(error, setServerError);
     }

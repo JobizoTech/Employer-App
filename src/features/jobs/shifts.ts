@@ -52,7 +52,8 @@ export function estimateShifts(values: PostJobValues) {
 }
 
 let lastId = 0;
-export const newShiftId = () => `shift-${++lastId}`;
+// The time keeps ids different from those in a restored draft.
+export const newShiftId = () => `shift-${Date.now()}-${++lastId}`;
 
 export function generateShifts(values: PostJobValues): Shift[] {
   const { startTime, hours, professionals, rate, campDuty } = values;
