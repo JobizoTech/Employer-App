@@ -7,6 +7,8 @@ export const colors = {
   muted: '#5B6780',
   line: '#E1E6F0',
   soft: '#F3F5FA',
+  background: '#FAFAFA',
+  infoBg: '#E4ECFB',
   surface: '#FFFFFF',
   onDark: '#FFFFFF',
   onDarkMuted: 'rgba(255,255,255,0.86)',

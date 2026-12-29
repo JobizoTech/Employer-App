@@ -10,10 +10,14 @@ import {
   Screen,
   SegmentedControl,
   TextLink,
-  useToast,
 } from '@/shared/components';
 import { RHFTextField } from '@/shared/form/RHFTextField';
-import { authService, errorMessage } from '../api/authService';
+import {
+  useLoginWithPasswordMutation,
+  useSendLoginOtpMutation,
+} from '@/redux/apiSlices/authApi';
+import { AuthError, showLoginError } from '../api/errors';
+import { useSignIn } from '../hooks/useSignIn';
 import { SwitchPrompt } from '../components/SwitchPrompt';
 import { otpLoginSchema, passwordLoginSchema } from '../validation/schemas';
 
@@ -48,7 +52,8 @@ export function LoginScreen({ navigation }: ScreenProps<'Login'>) {
 type FormProps = Pick<ScreenProps<'Login'>, 'navigation'>;
 
 function PasswordLoginForm({ navigation }: FormProps) {
-  const toast = useToast();
+  const signIn = useSignIn();
+  const [loginWithPassword] = useLoginWithPasswordMutation();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState('');
   const { control, handleSubmit, formState } = useForm({
@@ -60,14 +65,21 @@ function PasswordLoginForm({ navigation }: FormProps) {
   const submit = handleSubmit(async ({ email, password }) => {
     setServerError('');
     try {
-      await authService.loginWithPassword(email, password);
-      toast('Login Successful!');
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'ComingSoon', params: { title: 'Dashboard', signedIn: true } }],
-      });
+      const result = await loginWithPassword({ emailOrPhone: email, password }).unwrap();
+      if (result.isAdmin) {
+        throw new AuthError('Admin accounts can only log in on the website.');
+      }
+      // First login: no access token until the user sets their own password.
+      if (result.verifyToken && !result.accessToken) {
+        navigation.navigate('SetPassword', {
+          token: result.verifyToken,
+          name: result.name ?? '',
+        });
+        return;
+      }
+      await signIn(result);
     } catch (error) {
-      setServerError(errorMessage(error));
+      showLoginError(error, setServerError);
     }
   });
 
@@ -115,6 +127,7 @@ function PasswordLoginForm({ navigation }: FormProps) {
 }
 
 function OtpRequestForm({ navigation }: FormProps) {
+  const [sendLoginOtp] = useSendLoginOtpMutation();
   const [serverError, setServerError] = useState('');
   const { control, handleSubmit, formState } = useForm({
     resolver: yupResolver(otpLoginSchema),
@@ -125,10 +138,10 @@ function OtpRequestForm({ navigation }: FormProps) {
   const submit = handleSubmit(async ({ identifier }) => {
     setServerError('');
     try {
-      await authService.requestLoginOtp(identifier);
-      navigation.navigate('OtpLogin', { identifier });
+      const token = await sendLoginOtp({ emailOrPhone: identifier }).unwrap();
+      navigation.navigate('OtpLogin', { identifier, token });
     } catch (error) {
-      setServerError(errorMessage(error));
+      showLoginError(error, setServerError);
     }
   });
 

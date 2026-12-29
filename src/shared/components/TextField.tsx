@@ -4,13 +4,21 @@ import { colors, fonts, radius, sizes } from '@/theme';
 
 export type TextFieldProps = TextInputProps & {
   invalid?: boolean;
+  active?: boolean;
   right?: ReactNode;
   ref?: ComponentProps<typeof TextInput>['ref'];
 };
 
-export function TextField({ invalid, right, style, ref, ...rest }: TextFieldProps) {
+export function TextField({
+  invalid,
+  active,
+  right,
+  style,
+  ref,
+  ...rest
+}: TextFieldProps) {
   return (
-    <View style={[styles.box, invalid && styles.invalid]}>
+    <View style={[styles.box, active && styles.active, invalid && styles.invalid]}>
       <TextInput
         ref={ref}
         placeholderTextColor={colors.muted}
@@ -33,6 +41,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.input,
     backgroundColor: colors.surface,
   },
+  active: { borderColor: colors.navy },
   invalid: { borderColor: colors.crit },
   input: {
     flex: 1,

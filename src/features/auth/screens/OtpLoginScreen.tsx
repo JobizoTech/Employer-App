@@ -14,14 +14,23 @@ import {
 } from '@/shared/components';
 import { RHFTextField } from '@/shared/form/RHFTextField';
 import { colors, fonts } from '@/theme';
-import { authService, errorMessage } from '../api/authService';
+import {
+  useSendLoginOtpMutation,
+  useVerifyLoginOtpMutation,
+} from '@/redux/apiSlices/authApi';
+import { showLoginError } from '../api/errors';
 import { OTP_LENGTH, OTP_RESEND_SECONDS } from '../constants';
 import { secondsLeft, useNow } from '../hooks/useCountdown';
+import { useSignIn } from '../hooks/useSignIn';
 import { otpCodeSchema } from '../validation/schemas';
 
 export function OtpLoginScreen({ navigation, route }: ScreenProps<'OtpLogin'>) {
   const { identifier } = route.params;
   const toast = useToast();
+  const signIn = useSignIn();
+  const [token, setToken] = useState(route.params.token);
+  const [sendLoginOtp] = useSendLoginOtpMutation();
+  const [verifyLoginOtp] = useVerifyLoginOtpMutation();
   const [serverError, setServerError] = useState('');
   const [sentAt, setSentAt] = useState(Date.now);
   const resendIn = secondsLeft(sentAt, OTP_RESEND_SECONDS, useNow(true));
@@ -34,24 +43,19 @@ export function OtpLoginScreen({ navigation, route }: ScreenProps<'OtpLogin'>) {
   const submit = handleSubmit(async ({ code }) => {
     setServerError('');
     try {
-      await authService.verifyOtp(code);
-      toast('Login Successful!');
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'ComingSoon', params: { title: 'Dashboard', signedIn: true } }],
-      });
+      await signIn(await verifyLoginOtp({ token, otp: code }).unwrap());
     } catch (error) {
-      setServerError(errorMessage(error));
+      showLoginError(error, setServerError);
     }
   });
 
   const resend = async () => {
     try {
-      await authService.requestLoginOtp(identifier);
+      setToken(await sendLoginOtp({ emailOrPhone: identifier, resend: true }).unwrap());
       setSentAt(Date.now());
       toast('New code sent');
     } catch (error) {
-      setServerError(errorMessage(error));
+      showLoginError(error, setServerError);
     }
   };
 
@@ -66,7 +70,8 @@ export function OtpLoginScreen({ navigation, route }: ScreenProps<'OtpLogin'>) {
       }
     >
       <AppText color={colors.muted}>
-        We sent a 6-digit code to <AppText weight="bold">{identifier}</AppText>.
+        We sent a {OTP_LENGTH}-digit code to <AppText weight="bold">{identifier}</AppText>
+        .
       </AppText>
       <RHFTextField
         control={control}
@@ -78,7 +83,7 @@ export function OtpLoginScreen({ navigation, route }: ScreenProps<'OtpLogin'>) {
         textContentType="oneTimeCode"
         autoComplete="sms-otp"
         maxLength={OTP_LENGTH}
-        placeholder="••••••"
+        placeholder="••••"
         style={styles.code}
       />
       <ErrorBanner message={serverError} />

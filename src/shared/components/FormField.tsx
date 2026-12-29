@@ -7,10 +7,11 @@ type Props = {
   label: string;
   required?: boolean;
   error?: string;
+  hint?: string;
   children: ReactNode;
 };
 
-export function FormField({ label, required, error, children }: Props) {
+export function FormField({ label, required, error, hint, children }: Props) {
   return (
     <View style={styles.field}>
       <AppText size={13} weight="semibold">
@@ -22,6 +23,11 @@ export function FormField({ label, required, error, children }: Props) {
         )}
       </AppText>
       {children}
+      {hint && (
+        <AppText size={12} color={colors.muted}>
+          {hint}
+        </AppText>
+      )}
       {error && <FieldError message={error} />}
     </View>
   );

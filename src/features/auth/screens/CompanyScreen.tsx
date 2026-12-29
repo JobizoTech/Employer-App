@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Alert } from 'react-native';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useForm } from 'react-hook-form';
 import type { ScreenProps } from '@/navigation/types';
@@ -8,21 +9,28 @@ import {
   ErrorBanner,
   Screen,
   StepProgress,
+  TextLink,
 } from '@/shared/components';
 import { RHFSelect } from '@/shared/form/RHFSelect';
 import { RHFTextField } from '@/shared/form/RHFTextField';
-import { authService, errorMessage } from '../api/authService';
-import { CITY_OPTIONS, COMPANY_TYPE_OPTIONS } from '../constants';
+import {
+  useCompanyTypesQuery,
+  useRegisterEmployerMutation,
+} from '@/redux/apiSlices/authApi';
+import { AuthError, errorMessage } from '../api/errors';
+import { CITY_OPTIONS } from '../constants';
 import { companySchema } from '../validation/schemas';
 
 export function CompanyScreen({ navigation, route }: ScreenProps<'Company'>) {
   const [serverError, setServerError] = useState('');
+  const companyTypes = useCompanyTypesQuery();
+  const [registerEmployer] = useRegisterEmployerMutation();
   const { control, handleSubmit, formState } = useForm({
     resolver: yupResolver(companySchema),
     defaultValues: {
       company: '',
-      companyType: 'Hospital',
-      city: '',
+      companyType: '',
+      employerCity: '',
       role: '',
       website: '',
     },
@@ -32,13 +40,18 @@ export function CompanyScreen({ navigation, route }: ScreenProps<'Company'>) {
   const submit = handleSubmit(async values => {
     setServerError('');
     try {
-      await authService.registerEmployer({ ...route.params.account, ...values });
-      navigation.reset({
-        index: 0,
-        routes: [
-          { name: 'ComingSoon', params: { title: 'Account created', signedIn: true } },
-        ],
-      });
+      const created = await registerEmployer({
+        ...route.params.account,
+        ...values,
+      }).unwrap();
+      if (!created) {
+        throw new AuthError('Registration could not be completed. Please try again.');
+      }
+      Alert.alert(
+        'Thank you for registering',
+        'An email has been sent to you with the next steps.',
+      );
+      navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
     } catch (error) {
       setServerError(errorMessage(error));
     }
@@ -70,18 +83,24 @@ export function CompanyScreen({ navigation, route }: ScreenProps<'Company'>) {
         name="companyType"
         label="Type of Company"
         required
-        placeholder="Select type"
-        options={COMPANY_TYPE_OPTIONS}
+        placeholder={companyTypes.isFetching ? 'Loading…' : 'Select type'}
+        options={companyTypes.data ?? []}
       />
+      {companyTypes.isError && !companyTypes.isFetching && (
+        <TextLink
+          label="Could not load company types. Tap to retry."
+          onPress={companyTypes.refetch}
+        />
+      )}
       <RHFSelect
         control={control}
-        name="city"
+        name="employerCity"
         label="Select City"
         required
-        placeholder="Search city or state"
+        placeholder="Search city"
         options={CITY_OPTIONS}
         searchable
-        allowCustom
+        emptyText="No city found"
       />
       <RHFTextField
         control={control}
@@ -89,7 +108,7 @@ export function CompanyScreen({ navigation, route }: ScreenProps<'Company'>) {
         label="Role"
         required
         placeholder="e.g. HR Manager"
-        maxLength={50}
+        maxLength={30}
       />
       <RHFTextField
         control={control}
