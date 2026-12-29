@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, sizes } from '@/theme';
@@ -9,15 +10,19 @@ type Props = {
   subtitle?: string;
   onBack?: () => void;
   onClose?: () => void;
+  /** Shown at the sides of the title, in place of back or close. */
+  left?: ReactNode;
+  right?: ReactNode;
 };
 
-export function AppHeader({ title, subtitle, onBack, onClose }: Props) {
+export function AppHeader({ title, subtitle, onBack, onClose, left, right }: Props) {
   const { top } = useSafeAreaInsets();
   const onLeave = onClose ?? onBack;
 
   return (
     <View style={[styles.header, { paddingTop: top + 8 }]}>
       <View style={styles.side}>
+        {left}
         {onLeave && (
           <Pressable
             accessibilityRole="button"
@@ -45,7 +50,7 @@ export function AppHeader({ title, subtitle, onBack, onClose }: Props) {
           </AppText>
         )}
       </View>
-      <View style={styles.side} />
+      <View style={styles.side}>{right}</View>
     </View>
   );
 }
