@@ -13,19 +13,25 @@ import {
   useToast,
 } from '@/shared/components';
 import { colors, radius, spacing } from '@/theme';
+import { CostStep } from '../components/CostStep';
+import { DescriptionStep } from '../components/DescriptionStep';
+import { JobPosted } from '../components/JobPosted';
+import { PocStep } from '../components/PocStep';
 import { ProfessionalDetailsStep } from '../components/ProfessionalDetailsStep';
 import { ShiftManagementStep } from '../components/ShiftManagementStep';
 import { ShiftSchedulingStep } from '../components/ShiftSchedulingStep';
+import { writeDescription } from '../description';
 import { generateShifts, scheduleKey } from '../shifts';
 import { postJobSchema, STEP_FIELDS } from '../validation/schemas';
 
-const TOTAL_STEPS = 6;
-
-// Steps 4 to 6 are not built yet. "action" is the main button of each built step.
+// "action" is the main button of each step.
 const STEPS = [
   { title: 'Professional Details', action: 'Next' },
   { title: 'Shift Scheduling', action: 'Generate Shifts' },
   { title: 'Shift Management', action: 'Next' },
+  { title: 'POC & On-Site Facilities', action: 'Next' },
+  { title: 'Job Description', action: 'Next' },
+  { title: 'Cost Details', action: 'Post a Job!' },
 ];
 
 export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
@@ -35,9 +41,11 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
     mode: 'onTouched',
   });
   const [step, setStep] = useState(0);
+  const [posted, setPosted] = useState(false);
   const toast = useToast();
   const { title, action } = STEPS[step];
   const first = step === 0;
+  const last = step === STEPS.length - 1;
 
   const openComingSoon = (name: string) =>
     navigation.navigate('ComingSoon', { title: name });
@@ -85,31 +93,78 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
     }
   };
 
+  // Writes a description if there is none, and refreshes one the user
+  // has not changed, so it matches the latest answers.
+  const fillDescription = () => {
+    const values = form.getValues();
+    const { jobDescription, generatedDescription, descriptionKind } = values;
+    if (!jobDescription || jobDescription === generatedDescription) {
+      const text = writeDescription(values, descriptionKind);
+      form.setValue('jobDescription', text);
+      form.setValue('generatedDescription', text);
+    }
+  };
+
+  // Checks every step again and opens the first one with a problem.
+  const post = async () => {
+    for (const [index, fields] of STEP_FIELDS.entries()) {
+      if (!(await form.trigger(fields))) {
+        setStep(index);
+        toast('Please fix the highlighted fields', 'error');
+        return;
+      }
+    }
+    // The create job API will be called here.
+    setPosted(true);
+  };
+
   const next = async () => {
+    if (last) {
+      await post();
+      return;
+    }
     if (!(await form.trigger(STEP_FIELDS[step], { shouldFocus: true }))) {
       return;
     }
-    if (step === 0) {
-      setStep(1);
-    } else if (step === 1) {
+    if (step === 1) {
       createShifts();
-    } else {
-      openComingSoon('POC & On-Site Facilities');
+      return;
     }
+    if (step === 3) {
+      fillDescription();
+    }
+    setStep(step + 1);
+  };
+
+  const postAnother = () => {
+    form.reset(postJobSchema.getDefault());
+    setStep(0);
+    setPosted(false);
   };
 
   // Android back and the iOS swipe should go to the previous step, not close the form.
   useEffect(() => {
-    navigation.setOptions({ gestureEnabled: first });
+    const canClose = first || posted;
+    navigation.setOptions({ gestureEnabled: canClose });
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (first || !navigation.isFocused()) {
+      if (canClose || !navigation.isFocused()) {
         return false;
       }
       setStep(step - 1);
       return true;
     });
     return () => subscription.remove();
-  }, [navigation, step, first]);
+  }, [navigation, step, first, posted]);
+
+  if (posted) {
+    return (
+      <JobPosted
+        onViewJob={() => navigation.popTo('Main', { screen: 'Jobs' })}
+        onPostAnother={postAnother}
+        onClose={navigation.goBack}
+      />
+    );
+  }
 
   return (
     <Screen
@@ -119,7 +174,7 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
       header={
         <>
           <AppHeader title="New Locum Job Posting" onClose={navigation.goBack} />
-          <StepProgress label={title} step={step + 1} total={TOTAL_STEPS} />
+          <StepProgress label={title} step={step + 1} total={STEPS.length} />
         </>
       }
       footer={
@@ -137,7 +192,7 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
         </>
       }
     >
-      {first ? (
+      {first && (
         <>
           <Pressable
             accessibilityRole="button"
@@ -154,11 +209,12 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
           </Pressable>
           <ProfessionalDetailsStep form={form} />
         </>
-      ) : step === 1 ? (
-        <ShiftSchedulingStep form={form} />
-      ) : (
-        <ShiftManagementStep form={form} />
       )}
+      {step === 1 && <ShiftSchedulingStep form={form} />}
+      {step === 2 && <ShiftManagementStep form={form} />}
+      {step === 3 && <PocStep form={form} />}
+      {step === 4 && <DescriptionStep form={form} />}
+      {step === 5 && <CostStep form={form} />}
     </Screen>
   );
 }

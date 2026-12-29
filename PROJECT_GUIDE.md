@@ -67,7 +67,8 @@ src/
       screens/      PostJobScreen (header, progress, footer)
       validation/   yup rules
       constants.ts  sample dropdown lists and shift rules
-      shifts.ts     shift list, overlaps and estimated charges
+      shifts.ts     shift list, overlaps and costs
+      description.ts  job description templates
   navigation/   screens, bottom tabs, tab bar and parameters
   redux/        store.ts and apiSlices/
   shared/       components and helpers used across features
@@ -96,7 +97,7 @@ Rules we follow:
 | Company | Company name, type, city, role, website, then registers |
 | Coming Soon | Placeholder for features not built yet |
 | Bottom bar | Profile, Jobs, Dashboard, Post a Job, Shift Logs. Only Post a Job is built; Profile has Log out |
-| Post a Job, steps 1 to 3 | Professional Details, Shift Scheduling, Shift Management. UI and validation only, no API |
+| Post a Job, steps 1 to 6 | All steps and the success screen. UI and validation only, nothing is sent to the server |
 
 ### Login flow
 
@@ -147,7 +148,15 @@ The summary shows shifts × hours × rate × professionals, before any platform 
 - Shifts can be added, edited (bottom sheet) and deleted (after a confirmation).
 - At least one shift is needed, and shifts cannot overlap.
 - If the scheduling answers change after the list was edited by hand, the app asks before replacing it.
-- "Next" opens Coming Soon until step 4 is built.
+- A shift whose start time has passed must be edited or deleted.
+
+#### Steps 4 to 6
+
+- **POC:** required. "Add New POC" needs name, email and a 10-digit mobile number. The three listed people are sample data.
+- **Facilities:** optional. "Others" needs a short description.
+- **Job Description:** 10 to 2,000 characters. Filled in automatically when the step opens. "Generate with AI" writes a longer **template** (no AI yet) and asks before replacing typed text.
+- **Cost:** professional charges, plus 10% convenience fee, plus 18% tax on the fee. The credit limit box in the design is not built (no data).
+- **Post a Job!** checks every step again, then shows the success screen. No API is called.
 
 The date and time pickers (`DateField`, `TimeField` in `shared/components`) are written in JavaScript, so they need no native setup. They and `SelectField` share `PickerField`.
 
@@ -213,8 +222,10 @@ Values are written inside the query text. **Always wrap typed text in `str()`**,
 - [ ] Try the newest changes (city dropdown, hospital popup) on the simulator.
 - [ ] Review the `npm audit` warnings.
 - [ ] Build the real Dashboard.
-- [ ] Post a Job: steps 4 to 6, Previously Posted Jobs, draft saving.
-- [ ] Try Post a Job steps 2 and 3 on the simulator, especially the date and time pickers inside the shift sheet.
+- [ ] Post a Job: connect the create-job API, then remove the "Demo only" line.
+- [ ] Post a Job: Previously Posted Jobs, draft saving, credit limit box.
+- [ ] Post a Job: warn before closing a half-filled form.
+- [ ] Try Post a Job steps 2 to 6 on the simulator, especially pickers inside sheets and "Add New POC".
 - [ ] Post a Job: replace the sample lists with API data.
 - [ ] Replace the sample "4" badge on Shift Logs with the real count.
 - [ ] Dark mode, and the tab bar hiding its labels on scroll (both in the prototype).
@@ -227,6 +238,7 @@ Newest first.
 
 - Added Post a Job step 2 (Shift Scheduling) with date and time pickers.
 - Added Post a Job step 3 (Shift Management).
+- Added Post a Job steps 4 to 6 and the success screen.
 - Added this guide.
 - Added the bottom bar and Post a Job step 1 (Professional Details).
 - Sign-up and login connected to the APIs.

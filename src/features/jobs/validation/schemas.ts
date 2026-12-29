@@ -1,6 +1,12 @@
 import * as yup from 'yup';
 import { addDays, parseDate, todayISO } from '@/utils/date';
-import { MAX_DAYS_AHEAD, MAX_PROFESSIONALS, SHIFT_LIMITS } from '../constants';
+import {
+  MAX_DAYS_AHEAD,
+  MAX_DESCRIPTION,
+  MAX_PROFESSIONALS,
+  SHIFT_LIMITS,
+} from '../constants';
+import type { Poc } from '../components/PocEditor';
 import {
   byStart,
   formatDateTime,
@@ -130,6 +136,9 @@ const management = {
       if (!shifts.length) {
         return 'Add at least one shift';
       }
+      if (shifts.some(shift => shiftStart(shift) <= new Date())) {
+        return 'A shift start time has already passed. Edit or delete it.';
+      }
       const sorted = [...shifts].sort(byStart);
       const clash = sorted.find((shift, index) =>
         sorted.slice(0, index).some(earlier => overlaps(earlier, shift)),
@@ -146,10 +155,42 @@ const management = {
   shiftsEdited: yup.boolean().default(false).required(),
 };
 
+const onSite = {
+  poc: yup.string().default('').required('Select a point of contact'),
+  // People added with "Add New POC".
+  addedPocs: yup.array(yup.mixed<Poc>().required()).default([]).required(),
+  facilities: yup.array(yup.string().required()).default([]).required(),
+  otherFacility: checked(yup.string().default(''), (value, form) => {
+    if (form.facilities.includes('other') && !value?.trim()) {
+      return 'Describe the other facility';
+    }
+  }),
+};
+
+const description = {
+  jobDescription: checked(yup.string().default(''), value => {
+    const length = value?.trim().length ?? 0;
+    if (!length) {
+      return 'Job description is required';
+    }
+    if (length < 10) {
+      return 'Enter at least 10 characters';
+    }
+    if (value.length > MAX_DESCRIPTION) {
+      return `Maximum ${MAX_DESCRIPTION} characters`;
+    }
+  }),
+  // Not shown on screen: the last text the app wrote, and which kind it was.
+  generatedDescription: yup.string().default('').required(),
+  descriptionKind: yup.string<'short' | 'full'>().default('short').required(),
+};
+
 export const postJobSchema = yup.object({
   ...professionalDetails,
   ...scheduling,
   ...management,
+  ...onSite,
+  ...description,
 });
 
 /** One shift in the add / edit sheet. Same rules as the scheduling step. */
@@ -171,4 +212,33 @@ export const STEP_FIELDS: Field[][] = [
   Object.keys(professionalDetails) as Field[],
   Object.keys(scheduling) as Field[],
   ['shifts'],
+  ['poc', 'otherFacility'],
+  ['jobDescription'],
 ];
+
+export const pocSchema = yup.object({
+  name: checked(yup.string().trim().default(''), value => {
+    if (!value) {
+      return 'Enter full name';
+    }
+    if (!/^[A-Za-z][A-Za-z .'-]{1,59}$/.test(value)) {
+      return 'Use letters only, at least 2 characters';
+    }
+  }),
+  email: checked(yup.string().trim().lowercase().default(''), value => {
+    if (!value) {
+      return 'Enter email';
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(value)) {
+      return 'Enter a valid email address';
+    }
+  }),
+  phone: checked(yup.string().default(''), value => {
+    if (!value) {
+      return 'Enter contact number';
+    }
+    if (!/^[6-9]\d{9}$/.test(value)) {
+      return 'Enter a valid 10-digit mobile number';
+    }
+  }),
+});

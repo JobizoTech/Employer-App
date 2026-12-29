@@ -1,0 +1,56 @@
+import { formatDate, formatTime } from '@/utils/date';
+import type { PostJobValues } from './validation/schemas';
+
+/** "from Dec 30, 2026 to Jan 2, 2027" details, taken from the shift list. */
+function dateRange({ shifts }: PostJobValues) {
+  const dates = shifts.map(shift => shift.date).sort();
+  if (!dates.length) {
+    return '';
+  }
+  const first = formatDate(dates[0]);
+  const last = formatDate(dates[dates.length - 1]);
+  return first === last ? first : `${first} to ${last}`;
+}
+
+const people = (count: string) => `${count} professional${Number(count) > 1 ? 's' : ''}`;
+
+/** Filled in when the description step is opened. */
+function shortDescription(values: PostJobValues) {
+  const range = dateRange(values);
+  return `${values.specialization} ${values.profession.toLowerCase()} needed at ${
+    values.branch
+  }, ${values.department} department. ${people(values.professionals)} per shift${
+    range ? ` from ${range}` : ''
+  }. Qualification: ${values.qualification}. Experience: ${values.experience}.`;
+}
+
+/** The longer text behind "Generate with AI". A template until there is an API. */
+function fullDescription(values: PostJobValues) {
+  const duty =
+    values.profession === 'Nurse'
+      ? 'Monitor patients and record vitals'
+      : 'Assess and treat patients in the department';
+  const skills = values.skills.length ? `\nSkills: ${values.skills.join(', ')}.` : '';
+
+  return `We are looking for a ${
+    values.qualification
+  } qualified ${values.profession.toLowerCase()} in ${values.specialization} for ${
+    values.branch
+  }, ${values.department} department.
+
+Schedule: ${dateRange(values) || 'as per shifts'}, starting ${formatTime(
+    values.startTime,
+  )}, ${values.hours} hours per shift, ${people(values.professionals)} per shift.
+Experience: ${values.experience}.${skills}
+
+Responsibilities:
+- ${duty}
+- Follow hospital protocols and safety standards
+- Keep patient records up to date
+- Hand over clearly to the next shift`;
+}
+
+export const writeDescription = (
+  values: PostJobValues,
+  kind: PostJobValues['descriptionKind'],
+) => (kind === 'full' ? fullDescription(values) : shortDescription(values));

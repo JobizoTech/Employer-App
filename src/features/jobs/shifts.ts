@@ -6,7 +6,7 @@ import {
   toISODate,
   toTime,
 } from '@/utils/date';
-import { MAX_DAYS_AHEAD } from './constants';
+import { CONVENIENCE_FEE, FEE_TAX, MAX_DAYS_AHEAD } from './constants';
 import type { PostJobValues } from './validation/schemas';
 
 export type Shift = {
@@ -90,3 +90,17 @@ export const overlaps = (a: Shift, b: Shift) =>
 /** "Dec 31, 2026, 9:00 AM" */
 export const formatDateTime = (date: Date) =>
   `${formatDate(toISODate(date))}, ${formatTime(toTime(date))}`;
+
+const toPaise = (amount: number) => Math.round(amount * 100) / 100;
+
+/** Cost of the whole job: charges, our fee, and tax on the fee. */
+export function jobCost(shifts: Shift[]) {
+  const charges = shifts.reduce(
+    (sum, shift) =>
+      sum + Number(shift.hours) * Number(shift.professionals) * Number(shift.rate),
+    0,
+  );
+  const fee = toPaise(charges * CONVENIENCE_FEE);
+  const tax = toPaise(fee * FEE_TAX);
+  return { charges, fee, tax, total: toPaise(charges + fee + tax) };
+}
