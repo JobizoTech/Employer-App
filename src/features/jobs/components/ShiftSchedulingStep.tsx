@@ -29,7 +29,7 @@ export function ShiftSchedulingStep({ form }: { form: UseFormReturn<PostJobValue
   const startTime = useController({ control, name: 'startTime' });
 
   const multiple = values.shiftType === 'multiple';
-  const limits = SHIFT_LIMITS[values.profession] ?? SHIFT_LIMITS.Doctor;
+  const limits = SHIFT_LIMITS[values.professionName ?? ''] ?? SHIFT_LIMITS.Doctor;
   const estimate = estimateShifts(values);
   const today = todayISO();
 

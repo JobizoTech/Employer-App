@@ -113,7 +113,7 @@ export function ShiftManagementStep({ form }: { form: UseFormReturn<PostJobValue
       {editing && (
         <ShiftEditor
           shift={editing}
-          profession={getValues('profession')}
+          profession={getValues('professionName') ?? ''}
           otherShifts={shifts.filter(item => item.id !== editing.id)}
           onSave={save}
           onClose={() => setEditing(null)}

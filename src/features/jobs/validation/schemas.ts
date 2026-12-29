@@ -1,4 +1,5 @@
 import * as yup from 'yup';
+import type { Option } from '@/redux/apiSlices/jobApi';
 import { addDays, parseDate, todayISO } from '@/utils/date';
 import {
   MAX_DAYS_AHEAD,
@@ -32,16 +33,22 @@ function checked<S extends yup.Schema<any, any, any, any>>(
 }
 
 const professionalDetails = {
-  // Server ids. The names are kept for the job description text.
+  // Server ids. The names are kept for later steps and the description text.
   branch: yup.string().default('').required('Select a branch'),
   branchName: yup.string().default(''),
   department: yup.string().default('').required('Select a department'),
   departmentName: yup.string().default(''),
   profession: yup.string().default('').required('Select a profession'),
+  professionName: yup.string().default(''),
   qualification: yup.string().default('').required('Select a qualification'),
+  qualificationName: yup.string().default(''),
   specialization: yup.string().default('').required('Select a specialization'),
+  specializationName: yup.string().default(''),
   experience: yup.string().default('').required('Select an experience range'),
-  skills: yup.array(yup.string().required()).default([]).required(),
+  experienceName: yup.string().default(''),
+  skills: yup.array(yup.mixed<Option>().required()).default([]).required(),
+  // Not shown on screen: which department and profession the skills are for.
+  skillsFor: yup.string().default(''),
 };
 
 const scheduling = {
@@ -55,7 +62,7 @@ const scheduling = {
     }
   }),
   rate: checked(yup.string().default('').required('Enter a rate'), (value, form) => {
-    const { minRate, maxRate } = limitsFor(form.profession);
+    const { minRate, maxRate } = limitsFor(form.professionName);
     if (!(Number(value) > minRate)) {
       return `Rate Offered Per Hour must be greater than ${money(minRate)}`;
     }
@@ -121,10 +128,10 @@ const scheduling = {
     },
   ),
   hours: checked(yup.string().default('').required('Enter the hours'), (value, form) => {
-    const { minHours, maxHours } = limitsFor(form.profession);
+    const { minHours, maxHours } = limitsFor(form.professionName);
     const hours = Number(value);
     if (!(hours >= minHours && hours <= maxHours)) {
-      return `No. of Hours for ${form.profession} must be between ${minHours} and ${maxHours}`;
+      return `No. of Hours for ${form.professionName} must be between ${minHours} and ${maxHours}`;
     }
     if (!Number.isInteger(hours * 2)) {
       return 'Enter whole hours or half hours only, like 8 or 8.5';
@@ -198,7 +205,7 @@ export const postJobSchema = yup.object({
 
 /** One shift in the add / edit sheet. Same rules as the scheduling step. */
 export const shiftSchema = yup.object({
-  profession: yup.string().default(''),
+  professionName: yup.string().default(''),
   startDate: scheduling.startDate,
   startTime: scheduling.startTime,
   hours: scheduling.hours,
@@ -245,3 +252,22 @@ export const pocSchema = yup.object({
     }
   }),
 });
+
+/** Why a typed skill cannot be added, if it cannot. Same rules as the website. */
+export function skillNameError(name: string) {
+  if (!name) {
+    return 'Skill cannot be empty.';
+  }
+  if (/^\d+$/.test(name)) {
+    return 'Only numbers are not allowed.';
+  }
+  if (!/^[a-zA-Z0-9 &_\-./\\]+$/.test(name)) {
+    return 'Only letters, numbers, &, /, \\, _, -, and . are allowed.';
+  }
+  if (name.split(' ').some(word => word.length > 75)) {
+    return 'No individual word should exceed 75 characters.';
+  }
+  if (name.length > 75) {
+    return 'Total skill length should not exceed 75 characters.';
+  }
+}

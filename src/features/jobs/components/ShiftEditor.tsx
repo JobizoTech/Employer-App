@@ -32,7 +32,7 @@ export function ShiftEditor({ shift, profession, otherShifts, onSave, onClose }:
   const { control, handleSubmit, setError } = useForm({
     resolver: yupResolver(shiftSchema),
     defaultValues: {
-      profession,
+      professionName: profession,
       startDate: shift.date,
       startTime: shift.startTime,
       hours: shift.hours,

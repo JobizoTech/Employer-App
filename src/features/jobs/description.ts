@@ -17,31 +17,35 @@ const people = (count: string) => `${count} professional${Number(count) > 1 ? 's
 /** Filled in when the description step is opened. */
 function shortDescription(values: PostJobValues) {
   const range = dateRange(values);
-  return `${values.specialization} ${values.profession.toLowerCase()} needed at ${
-    values.branchName
-  }, ${values.departmentName} department. ${people(values.professionals)} per shift${
+  return `${
+    values.specializationName
+  } ${values.professionName?.toLowerCase()} needed at ${values.branchName}, ${
+    values.departmentName
+  } department. ${people(values.professionals)} per shift${
     range ? ` from ${range}` : ''
-  }. Qualification: ${values.qualification}. Experience: ${values.experience}.`;
+  }. Qualification: ${values.qualificationName}. Experience: ${values.experienceName}.`;
 }
 
 /** The longer text behind "Generate with AI". A template until there is an API. */
 function fullDescription(values: PostJobValues) {
   const duty =
-    values.profession === 'Nurse'
+    values.professionName === 'Nurse'
       ? 'Monitor patients and record vitals'
       : 'Assess and treat patients in the department';
-  const skills = values.skills.length ? `\nSkills: ${values.skills.join(', ')}.` : '';
+  const skills = values.skills.length
+    ? `\nSkills: ${values.skills.map(skill => skill.label).join(', ')}.`
+    : '';
 
   return `We are looking for a ${
-    values.qualification
-  } qualified ${values.profession.toLowerCase()} in ${values.specialization} for ${
-    values.branchName
-  }, ${values.departmentName} department.
+    values.qualificationName
+  } qualified ${values.professionName?.toLowerCase()} in ${
+    values.specializationName
+  } for ${values.branchName}, ${values.departmentName} department.
 
 Schedule: ${dateRange(values) || 'as per shifts'}, starting ${formatTime(
     values.startTime,
   )}, ${values.hours} hours per shift, ${people(values.professionals)} per shift.
-Experience: ${values.experience}.${skills}
+Experience: ${values.experienceName}.${skills}
 
 Responsibilities:
 - ${duty}
