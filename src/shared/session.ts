@@ -9,13 +9,16 @@ export async function saveSession(session: Session) {
   await Keychain.setGenericPassword('session', JSON.stringify(session), options);
 }
 
-export async function hasSession() {
+export async function getSession(): Promise<Session | null> {
   try {
-    return !!(await Keychain.getGenericPassword(options));
+    const saved = await Keychain.getGenericPassword(options);
+    return saved ? JSON.parse(saved.password) : null;
   } catch {
-    return false;
+    return null;
   }
 }
+
+export const hasSession = async () => !!(await getSession());
 
 export async function clearSession() {
   await Keychain.resetGenericPassword(options);

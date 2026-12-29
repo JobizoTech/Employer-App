@@ -1,15 +1,11 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
-import { graphqlRequestBaseQuery } from '@rtk-query/graphql-request-base-query';
 import { gql } from 'graphql-request';
 import { COUNTRY_CODE } from '@/features/auth/constants';
 import type { AccountValues, CompanyValues } from '@/features/auth/validation/schemas';
 import type { Session } from '@/shared/session';
-import { client } from '@/utils/apiClient';
+import { baseQuery, str } from '../baseQuery';
 
 const DIAL_CODE = COUNTRY_CODE.replace('+', '');
-
-// Turns typed text into a safe GraphQL string, so a quote cannot break the query.
-const str = (value: string) => JSON.stringify(value);
 
 type LoginResult = {
   accessToken: string | null;
@@ -17,26 +13,6 @@ type LoginResult = {
   verifyToken: string | null;
   isAdmin: boolean | null;
   name: string | null;
-};
-
-type RequestError = { response?: { errors?: { message: string }[] }; message?: string };
-
-// Keep only the server's own message, e.g. "Email already registered".
-const toError = (error: RequestError) => ({
-  message:
-    error.response?.errors?.[0]?.message ?? error.message ?? 'Something went wrong.',
-});
-
-const graphqlQuery = graphqlRequestBaseQuery({ client, customErrors: toError });
-
-// The app can load two copies of graphql-request, and the library then fails to
-// recognise its errors and throws them. Catch those here.
-const baseQuery: typeof graphqlQuery = async (args, api, extraOptions) => {
-  try {
-    return await graphqlQuery(args, api, extraOptions);
-  } catch (error) {
-    return { error: toError(error as RequestError) };
-  }
 };
 
 export const authApi = createApi({

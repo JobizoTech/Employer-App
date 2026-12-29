@@ -32,8 +32,11 @@ function checked<S extends yup.Schema<any, any, any, any>>(
 }
 
 const professionalDetails = {
+  // Server ids. The names are kept for the job description text.
   branch: yup.string().default('').required('Select a branch'),
+  branchName: yup.string().default(''),
   department: yup.string().default('').required('Select a department'),
+  departmentName: yup.string().default(''),
   profession: yup.string().default('').required('Select a profession'),
   qualification: yup.string().default('').required('Select a qualification'),
   specialization: yup.string().default('').required('Select a specialization'),

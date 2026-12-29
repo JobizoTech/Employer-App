@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { useController, useWatch, type UseFormReturn } from 'react-hook-form';
+import { errorMessage } from '@/features/auth/api/errors';
+import { useBranchesQuery, useDepartmentsQuery } from '@/redux/apiSlices/jobApi';
+import { ErrorBanner, TextLink } from '@/shared/components';
 import { RHFSelect } from '@/shared/form/RHFSelect';
 import {
-  BRANCHES,
-  DEPARTMENTS,
   EXPERIENCE_RANGES,
   PROFESSIONS,
   QUALIFICATIONS,
@@ -24,6 +26,23 @@ export function ProfessionalDetailsStep({
   const { control, setValue, getValues } = form;
   const [branch, profession] = useWatch({ control, name: ['branch', 'profession'] });
   const { field: skills } = useController({ control, name: 'skills' });
+  const branches = useBranchesQuery();
+  // currentData: never show the previous branch's departments.
+  const departments = useDepartmentsQuery(branch, { skip: !branch });
+  const departmentList = departments.currentData;
+
+  const chooseDepartment = (id: string) => {
+    const name = departmentList?.find(item => item.value === id)?.label ?? '';
+    setValue('departmentName', name);
+  };
+
+  // A branch with a single department has nothing to choose.
+  useEffect(() => {
+    if (departmentList?.length === 1 && !getValues('department')) {
+      setValue('department', departmentList[0].value, { shouldValidate: true });
+      setValue('departmentName', departmentList[0].label);
+    }
+  }, [departmentList, getValues, setValue]);
 
   // Swaps the automatic skills and keeps the ones the user typed.
   const updateSkills = (specialization: string, previous: string) => {
@@ -46,23 +65,35 @@ export function ProfessionalDetailsStep({
         control={control}
         name="branch"
         label="Branch"
-        placeholder="Select branch"
-        options={toOptions(BRANCHES)}
-        onValueChange={() => setValue('department', '')}
+        placeholder={branches.isFetching ? 'Loading branches...' : 'Select branch'}
+        options={branches.data ?? []}
+        onValueChange={id => {
+          const name = branches.data?.find(item => item.value === id)?.label;
+          setValue('branchName', name ?? '');
+          setValue('department', '');
+          setValue('departmentName', '');
+        }}
+        emptyText="No branches found."
         searchable
         required
       />
+      <LoadError query={branches} />
       <RHFSelect
         control={control}
         name="department"
         label="Department"
-        placeholder="Select department"
-        options={toOptions(DEPARTMENTS)}
+        placeholder={
+          departments.isFetching ? 'Loading departments...' : 'Select department'
+        }
+        options={departmentList ?? []}
+        onValueChange={chooseDepartment}
+        emptyText="No departments found."
         disabled={!branch}
         disabledHint="Select a branch first"
         searchable
         required
       />
+      <LoadError query={departments} />
       <RHFSelect
         control={control}
         name="profession"
@@ -107,5 +138,20 @@ export function ProfessionalDetailsStep({
       />
       <SkillsField value={skills.value} onChange={skills.onChange} />
     </StepCard>
+  );
+}
+
+type ListQuery = { isError: boolean; error?: unknown; refetch: () => void };
+
+/** Why a list did not load, with a way to try again. */
+function LoadError({ query }: { query: ListQuery }) {
+  if (!query.isError) {
+    return null;
+  }
+  return (
+    <>
+      <ErrorBanner message={errorMessage(query.error)} />
+      <TextLink label="Try again" onPress={query.refetch} />
+    </>
   );
 }

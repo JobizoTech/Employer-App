@@ -1,29 +1,4 @@
 // Sample lists from the design. Replace with API data when the job APIs are connected.
-const HOSPITAL = 'MJ Hospitals & Clinics';
-
-export const BRANCHES = [
-  'Gurgaon',
-  'Hyderabad',
-  'Bengaluru',
-  'Delhi',
-  'Noida',
-  'Jaipur',
-  'Palwal',
-  'Patna',
-].map(city => `${HOSPITAL} — ${city}`);
-
-export const DEPARTMENTS = [
-  'Cardiology',
-  'Anaesthesia',
-  'Emergency',
-  'General Medicine',
-  'Radiology',
-  'Paediatrics',
-  'Critical Care',
-  'Orthopaedics',
-  'Dermatology',
-  'Pathology',
-];
 
 export const PROFESSIONS = ['Doctor', 'Nurse'];
 

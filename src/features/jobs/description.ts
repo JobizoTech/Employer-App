@@ -18,8 +18,8 @@ const people = (count: string) => `${count} professional${Number(count) > 1 ? 's
 function shortDescription(values: PostJobValues) {
   const range = dateRange(values);
   return `${values.specialization} ${values.profession.toLowerCase()} needed at ${
-    values.branch
-  }, ${values.department} department. ${people(values.professionals)} per shift${
+    values.branchName
+  }, ${values.departmentName} department. ${people(values.professionals)} per shift${
     range ? ` from ${range}` : ''
   }. Qualification: ${values.qualification}. Experience: ${values.experience}.`;
 }
@@ -35,8 +35,8 @@ function fullDescription(values: PostJobValues) {
   return `We are looking for a ${
     values.qualification
   } qualified ${values.profession.toLowerCase()} in ${values.specialization} for ${
-    values.branch
-  }, ${values.department} department.
+    values.branchName
+  }, ${values.departmentName} department.
 
 Schedule: ${dateRange(values) || 'as per shifts'}, starting ${formatTime(
     values.startTime,
