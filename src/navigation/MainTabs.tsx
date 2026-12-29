@@ -1,0 +1,86 @@
+import {
+  createBottomTabNavigator,
+  type BottomTabBarProps,
+} from '@react-navigation/bottom-tabs';
+import { useNavigation } from '@react-navigation/native';
+import { AppHeader, ComingSoon, Screen } from '@/shared/components';
+import { clearSession } from '@/shared/session';
+import { TabBar } from './TabBar';
+import type { ScreenProps, TabParamList } from './types';
+
+const Tab = createBottomTabNavigator<TabParamList>();
+
+const renderTabBar = (props: BottomTabBarProps) => <TabBar {...props} />;
+
+// Tabs that are not built yet show Coming Soon.
+function DashboardTab() {
+  return <PlaceholderTab title="Dashboard" />;
+}
+
+function JobsTab() {
+  return <PlaceholderTab title="Jobs" />;
+}
+
+function ShiftLogsTab() {
+  return <PlaceholderTab title="Shift Logs" />;
+}
+
+function ProfileTab() {
+  const navigation = useNavigation<ScreenProps<'Main'>['navigation']>();
+
+  const logOut = async () => {
+    await clearSession();
+    navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+  };
+
+  return <PlaceholderTab title="Profile" actionLabel="Log out" onAction={logOut} />;
+}
+
+type PlaceholderProps = {
+  title: string;
+  actionLabel?: string;
+  onAction?: () => void;
+};
+
+function PlaceholderTab({ title, ...action }: PlaceholderProps) {
+  return (
+    <Screen inTabs header={<AppHeader title={title} />}>
+      <ComingSoon {...action} />
+    </Screen>
+  );
+}
+
+// "Post a Job" opens the full screen form, so its tab never shows a page of its own.
+const NoScreen = () => null;
+
+export function MainTabs({ navigation }: ScreenProps<'Main'>) {
+  return (
+    <Tab.Navigator
+      initialRouteName="Dashboard"
+      backBehavior="initialRoute"
+      tabBar={renderTabBar}
+      screenOptions={{ headerShown: false }}
+    >
+      <Tab.Screen name="Profile" component={ProfileTab} />
+      <Tab.Screen name="Jobs" component={JobsTab} />
+      <Tab.Screen name="Dashboard" component={DashboardTab} />
+      <Tab.Screen
+        name="PostJobTab"
+        component={NoScreen}
+        options={{ title: 'Post a Job' }}
+        listeners={{
+          tabPress: event => {
+            event.preventDefault();
+            navigation.navigate('PostJob');
+          },
+        }}
+      />
+      <Tab.Screen
+        name="ShiftLogs"
+        component={ShiftLogsTab}
+        // Sample number until the shift log API is connected.
+        options={{ title: 'Shift Logs', tabBarBadge: 4 }}
+      />
+    </Tab.Navigator>
+  );
+}

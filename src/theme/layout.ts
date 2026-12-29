@@ -19,3 +19,6 @@ export const sizes = {
   control: 48,
   touch: 44,
 } as const;
+
+// Room a tab screen leaves at the bottom so content clears the floating tab bar.
+export const tabBarSpace = 96;

@@ -15,6 +15,10 @@ type Props<T extends FieldValues> = Omit<
   name: FieldPath<T>;
   label: string;
   required?: boolean;
+  /** Shown under the field while it is disabled. */
+  disabledHint?: string;
+  /** Called when the user picks a different value, to reset dependent fields. */
+  onValueChange?: (value: string, previous: string) => void;
 };
 
 export function RHFSelect<T extends FieldValues>({
@@ -22,18 +26,33 @@ export function RHFSelect<T extends FieldValues>({
   name,
   label,
   required,
+  disabledHint,
+  onValueChange,
   ...selectProps
 }: Props<T>) {
   const { field, fieldState } = useController({ control, name });
   const error = fieldState.error?.message;
 
   return (
-    <FormField label={label} required={required} error={error}>
+    <FormField
+      label={label}
+      required={required}
+      error={error}
+      hint={selectProps.disabled ? disabledHint : undefined}
+    >
       <SelectField
         {...selectProps}
         title={label}
         value={field.value}
-        onChange={field.onChange}
+        onChange={value => {
+          if (value !== field.value) {
+            const previous = field.value;
+            field.onChange(value);
+            onValueChange?.(value, previous);
+          }
+          // Marks the field as used, so its error updates straight away.
+          field.onBlur();
+        }}
         invalid={!!error}
       />
     </FormField>

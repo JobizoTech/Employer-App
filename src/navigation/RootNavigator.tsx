@@ -7,15 +7,15 @@ import { OtpLoginScreen } from '@/features/auth/screens/OtpLoginScreen';
 import { RegisterScreen } from '@/features/auth/screens/RegisterScreen';
 import { SetPasswordScreen } from '@/features/auth/screens/SetPasswordScreen';
 import { WelcomeScreen } from '@/features/auth/screens/WelcomeScreen';
+import { PostJobScreen } from '@/features/jobs/screens/PostJobScreen';
 import { ComingSoonScreen } from '@/shared/screens/ComingSoonScreen';
 import { hasSession } from '@/shared/session';
+import { MainTabs } from './MainTabs';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const SIGNED_IN_STATE = {
-  routes: [{ name: 'ComingSoon', params: { title: 'Dashboard', signedIn: true } }],
-};
+const SIGNED_IN_STATE = { routes: [{ name: 'Main' }] };
 
 export function RootNavigator() {
   const [signedIn, setSignedIn] = useState<boolean>();
@@ -44,6 +44,8 @@ export function RootNavigator() {
         <Stack.Screen name="SetPassword" component={SetPasswordScreen} />
         <Stack.Screen name="Register" component={RegisterScreen} />
         <Stack.Screen name="Company" component={CompanyScreen} />
+        <Stack.Screen name="Main" component={MainTabs} />
+        <Stack.Screen name="PostJob" component={PostJobScreen} />
         <Stack.Screen name="ComingSoon" component={ComingSoonScreen} />
       </Stack.Navigator>
     </NavigationContainer>
