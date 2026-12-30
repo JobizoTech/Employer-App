@@ -3,6 +3,7 @@ export { AppText } from './AppText';
 export { Button } from './Button';
 export { ComingSoon } from './ComingSoon';
 export { DateField } from './DateField';
+export { Dialog } from './Dialog';
 export { EmptyState } from './EmptyState';
 export { ErrorBanner } from './ErrorBanner';
 export { FieldError, FormField } from './FormField';

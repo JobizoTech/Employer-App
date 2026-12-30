@@ -19,6 +19,7 @@ import {
   AppHeader,
   AppText,
   Button,
+  Dialog,
   ErrorBanner,
   Icon,
   Screen,
@@ -92,28 +93,20 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
     },
   });
 
+  const [askingToClose, setAskingToClose] = useState(false);
+
   const requestClose = useCallback(() => {
     if (!form.getValues('branch')) {
       navigation.goBack();
       return;
     }
-    Alert.alert(
-      'Discard draft?',
-      'Your job is saved as a draft. Keep it for later, or discard it now.',
-      [
-        { text: 'Keep editing', style: 'cancel' },
-        { text: 'Save draft and exit', onPress: () => navigation.goBack() },
-        {
-          text: 'Discard',
-          style: 'destructive',
-          onPress: () => {
-            draft.discard();
-            navigation.goBack();
-          },
-        },
-      ],
-    );
-  }, [form, navigation, draft]);
+    setAskingToClose(true);
+  }, [form, navigation]);
+
+  const leave = () => {
+    setAskingToClose(false);
+    navigation.goBack();
+  };
 
   const createShifts = () => {
     const values = form.getValues();
@@ -373,6 +366,28 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
       {step === 3 && <PocStep form={form} />}
       {step === 4 && <DescriptionStep form={form} />}
       {step === 5 && <CostStep {...cost} />}
+      <Dialog
+        visible={askingToClose}
+        title="Discard draft?"
+        text="Your job is saved as a draft. Keep it for later, or discard it now."
+        onDismiss={() => setAskingToClose(false)}
+        actions={[
+          {
+            label: 'Keep editing',
+            variant: 'secondary',
+            onPress: () => setAskingToClose(false),
+          },
+          { label: 'Save draft and exit', variant: 'navy', onPress: leave },
+          {
+            label: 'Discard',
+            variant: 'danger',
+            onPress: () => {
+              draft.discard();
+              leave();
+            },
+          },
+        ]}
+      />
     </Screen>
   );
 }

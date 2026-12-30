@@ -4,6 +4,7 @@ import {
 } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { useDispatch } from 'react-redux';
+import { JobsScreen } from '@/features/jobs/screens/JobsScreen';
 import { AppHeader, ComingSoon, Screen } from '@/shared/components';
 import { jobApi } from '@/redux/apiSlices/jobApi';
 import { clearSession } from '@/shared/session';
@@ -17,10 +18,6 @@ const renderTabBar = (props: BottomTabBarProps) => <TabBar {...props} />;
 // Tabs that are not built yet show Coming Soon.
 function DashboardTab() {
   return <PlaceholderTab title="Dashboard" />;
-}
-
-function JobsTab() {
-  return <PlaceholderTab title="Jobs" />;
 }
 
 function ShiftLogsTab() {
@@ -68,7 +65,7 @@ export function MainTabs({ navigation }: ScreenProps<'Main'>) {
       screenOptions={{ headerShown: false }}
     >
       <Tab.Screen name="Profile" component={ProfileTab} />
-      <Tab.Screen name="Jobs" component={JobsTab} />
+      <Tab.Screen name="Jobs" component={JobsScreen} />
       <Tab.Screen name="Dashboard" component={DashboardTab} />
       <Tab.Screen
         name="PostJobTab"
