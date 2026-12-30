@@ -40,8 +40,6 @@ export function PickerField({
   onClose,
   children,
 }: Props) {
-  const { bottom } = useSafeAreaInsets();
-
   return (
     <>
       <Pressable
@@ -66,23 +64,39 @@ export function PickerField({
         <Icon name={icon} size={18} color={colors.muted} />
       </Pressable>
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-        <KeyboardAvoidingView style={styles.fill} behavior="padding">
-          <Pressable
-            accessibilityLabel="Close"
-            style={styles.backdrop}
-            onPress={onClose}
-          />
-          <View style={[styles.sheet, { paddingBottom: bottom + spacing.xl }]}>
-            <View style={styles.grabber} />
+      <BottomSheet title={title} visible={open} onClose={onClose}>
+        {children}
+      </BottomSheet>
+    </>
+  );
+}
+
+type SheetProps = {
+  /** Left out when the content has its own heading. */
+  title?: string;
+  visible: boolean;
+  onClose: () => void;
+  children: ReactNode;
+};
+
+export function BottomSheet({ title, visible, onClose, children }: SheetProps) {
+  const { bottom } = useSafeAreaInsets();
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView style={styles.fill} behavior="padding">
+        <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
+        <View style={[styles.sheet, { paddingBottom: bottom + spacing.xl }]}>
+          <View style={styles.grabber} />
+          {!!title && (
             <AppText size={18} weight="bold">
               {title}
             </AppText>
-            {children}
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-    </>
+          )}
+          {children}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
   );
 }
 

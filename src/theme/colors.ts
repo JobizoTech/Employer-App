@@ -9,6 +9,8 @@ export const colors = {
   soft: '#F3F5FA',
   background: '#FAFAFA',
   infoBg: '#E4ECFB',
+  blueTint: 'rgba(2,82,166,0.09)',
+  panel: 'rgba(127,140,160,0.1)',
   surface: '#FFFFFF',
   onDark: '#FFFFFF',
   onDarkMuted: 'rgba(255,255,255,0.86)',

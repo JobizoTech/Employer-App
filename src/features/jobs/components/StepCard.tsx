@@ -7,19 +7,22 @@ import { colors, radius, spacing } from '@/theme';
 type Props = {
   icon: IconName;
   title: string;
+  /** Shown at the right of the heading. */
+  action?: ReactNode;
   children: ReactNode;
 };
 
-export function StepCard({ icon, title, children }: Props) {
+export function StepCard({ icon, title, action, children }: Props) {
   return (
     <View style={styles.card}>
       <View style={styles.heading}>
         <View style={styles.headingIcon}>
           <Icon name={icon} size={20} color={colors.onDark} />
         </View>
-        <AppText accessibilityRole="header" size={16} weight="bold">
+        <AppText accessibilityRole="header" size={16} weight="bold" style={styles.title}>
           {title}
         </AppText>
+        {action}
       </View>
       {children}
     </View>
@@ -37,6 +40,7 @@ const styles = StyleSheet.create({
     boxShadow: '0 8px 20px rgba(14,26,51,0.05)',
   },
   heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  title: { flex: 1 },
   headingIcon: {
     width: 36,
     height: 36,
