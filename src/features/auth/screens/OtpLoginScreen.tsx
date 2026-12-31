@@ -54,6 +54,7 @@ export function OtpLoginScreen({ navigation, route }: ScreenProps<'OtpLogin'>) {
     if (code.length === OTP_LENGTH && !formState.isSubmitting) {
       submit();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
   const resend = async () => {
