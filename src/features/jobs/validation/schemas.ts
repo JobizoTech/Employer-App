@@ -249,6 +249,59 @@ export const shiftSchema = yup.object({
   campDuty: scheduling.campDuty,
 });
 
+/** Editing a posted job. Values that were not changed are not checked again. */
+export const editJobSchema = yup.object({
+  // Not shown: what the job has now.
+  professionName: yup.string().default(''),
+  filled: yup.number().default(0),
+  originalDate: yup.string().default(''),
+  originalTime: yup.string().default(''),
+  originalRate: yup.string().default(''),
+  originalHours: yup.string().default(''),
+  professionals: checked(
+    yup.string().default('').required('Enter a number'),
+    (value, form) => {
+      const count = Number(value);
+      if (!Number.isInteger(count) || count < 1 || count > MAX_PROFESSIONALS) {
+        return `Enter 1 to ${MAX_PROFESSIONALS}`;
+      }
+      if (count < form.filled) {
+        return `${form.filled} already filled. Cannot go below this`;
+      }
+    },
+  ),
+  hours: checked(
+    yup.string().default('').required('Enter the hours'),
+    (value, form, rules) =>
+      value === form.originalHours ? undefined : hoursError(value, rules),
+  ),
+  rate: checked(yup.string().default('').required('Enter a rate'), (value, form, rules) =>
+    value === form.originalRate
+      ? undefined
+      : rateError(value, form.professionName, rules),
+  ),
+  startDate: checked(
+    yup.string().default('').required('Choose a date'),
+    (value, form) => {
+      if (value !== form.originalDate && value < todayISO()) {
+        return 'Date cannot be in the past';
+      }
+    },
+  ),
+  startTime: checked(
+    yup.string().default('').required('Select a time'),
+    (value, form) => {
+      const moved = value !== form.originalTime || form.startDate !== form.originalDate;
+      if (moved && hasStarted(form.startDate, value)) {
+        return 'Start time has already passed';
+      }
+    },
+  ),
+  campDuty: yup.boolean().default(false).required(),
+});
+
+export type EditJobValues = yup.InferType<typeof editJobSchema>;
+
 export type PostJobValues = yup.InferType<typeof postJobSchema>;
 
 type Field = keyof PostJobValues;

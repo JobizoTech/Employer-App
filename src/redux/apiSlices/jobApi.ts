@@ -46,6 +46,8 @@ type CostRequest = {
     hours: number;
     startTime: string;
     endTime: string;
+    /** Days the job repeats. 1 for a job posted from this app. */
+    days?: number;
   }[];
 };
 
@@ -147,6 +149,213 @@ export type NewJob = {
 
 export type CreatedJob = { id: string; code: string | null };
 
+export type OpenJob = {
+  id: string;
+  code: string;
+  specialization: string;
+
+  start: number | null;
+  end: number | null;
+  campDuty: boolean;
+  applications: number;
+  filled: number;
+  required: number;
+  rate: number;
+  hours: number;
+  /** "Name · date" of the last change, if the server knows it. */
+  updatedBy: string | null;
+  updatedAt: string | null;
+};
+
+export type ApplicationType = 'UPCOMING' | 'ONGOING' | 'FINISHED' | 'CANCELLED';
+
+export type JobApplication = {
+  id: string;
+  code: string;
+  specialization: string;
+  start: number | null;
+  end: number | null;
+  /** Null when nobody was assigned. */
+  name: string | null;
+  profession: string;
+  filled: number;
+  required: number;
+  rate: number;
+  status: string | null;
+  campDuty: boolean;
+  applications: number;
+};
+
+type ServerApplication = {
+  id: string;
+  status: string | null;
+  professional: {
+    name: { full: string | null } | null;
+  } | null;
+  job: {
+    code: string | null;
+    specialization: string | null;
+    professionalType: string | null;
+    start: string | null;
+    end: string | null;
+    campDuty: boolean | null;
+    applications: string | null;
+    filled: string | null;
+    maxRate: string | null;
+  } | null;
+};
+
+
+export type JobDetails = {
+
+  choices: Record<
+    | 'branch'
+    | 'department'
+    | 'profession'
+    | 'qualification'
+    | 'specialization'
+    | 'experience',
+    string
+  >;
+  professionName: string;
+  days: number;
+};
+
+type ServerJobDetails = {
+  branch: { id: string } | null;
+  department: { id: string } | null;
+  candidateType: Named | null;
+  qualification: Named | null;
+  specialization: Named | null;
+  numExperience: Named | null;
+  numberOfDays: number | null;
+};
+
+/** Only the values that changed are sent. */
+export type JobChanges = {
+  jobId: string;
+  startDate?: string;
+  startTime?: string;
+  shiftHours?: number;
+  numberOfJobs?: number;
+  maxRate?: number;
+  campDuty?: boolean;
+};
+
+export type CancelRequest = {
+  job: string;
+
+  keepAccepted: boolean;
+  reason: string;
+  comment: string;
+};
+
+type ServerJob = {
+  shiftHours: string | null;
+  maxRate: string | null;
+  updatedBy: string | null;
+  updatedAt: string | null;
+  id: string;
+  code: string | null;
+  specialization: string | null;
+  start: string | null;
+  end: string | null;
+  campDuty: boolean | null;
+  applications: string | null;
+  filled: string | null;
+};
+
+export const JOBS_PAGE_SIZE = 10;
+
+const counts = (text: string | null) => {
+  const [first, second] = (text ?? '').split('/').map(Number);
+  return [first || 0, second || 0];
+};
+
+const toOpenJob = (job: ServerJob): OpenJob => {
+  const [filled, required] = counts(job.filled);
+  return {
+    id: job.id,
+    code: job.code ?? '-',
+    specialization: job.specialization ?? 'Job',
+    start: Number(job.start) || null,
+    end: Number(job.end) || null,
+    campDuty: !!job.campDuty,
+    applications: counts(job.applications)[0],
+    filled,
+    required,
+    rate: Number(job.maxRate) || 0,
+    hours: Number(job.shiftHours) || 0,
+    updatedBy: job.updatedBy,
+    updatedAt: job.updatedAt,
+  };
+};
+
+
+const toWords = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, letter => letter.toUpperCase());
+
+
+const toApplication = ({
+  id,
+  status,
+  professional,
+  job,
+}: ServerApplication): JobApplication => {
+  const [filled, required] = counts(job?.filled ?? null);
+  return {
+    id,
+    code: job?.code ?? '-',
+    specialization: job?.specialization ?? 'Job',
+    start: Number(job?.start) || null,
+    end: Number(job?.end) || null,
+    name: professional?.name?.full || null,
+    profession: job?.professionalType ?? '-',
+    filled,
+    required,
+    rate: Number(job?.maxRate) || 0,
+    status: status ? toWords(status) : null,
+    campDuty: !!job?.campDuty,
+    applications: counts(job?.applications ?? null)[0],
+  };
+};
+
+type JobFilters = { search: string; branch: string };
+
+
+const listArgs = ({ search, branch }: JobFilters, page: number) =>
+  [
+    `limit: ${JOBS_PAGE_SIZE}`,
+    `offset: ${page}`,
+    search && `search: ${str(search)}`,
+    branch && `filterByHospitalBranch: ${str(branch)}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+const paging = {
+  initialPageParam: 0,
+  refetchCachedPages: false,
+  getNextPageParam: (lastPage: unknown[], _pages: unknown, page: number) =>
+    lastPage.length < JOBS_PAGE_SIZE ? undefined : page + 1,
+};
+
+/**
+ * Some descriptions arrive with "\n" written out as two characters, and wrapped
+
+ */
+const cleanText = (text: string | null | undefined) =>
+  (text ?? '')
+    .trim()
+    .replace(/^"([\s\S]*)"$/, '$1')
+    .replace(/(\\r)?\\n/g, '\n')
+    .replace(/\\t/g, ' ')
+    .replace(/\\"/g, '"')
+    .trim();
+
 const args = (values: Record<string, string>) =>
   Object.entries(values)
     .map(([key, value]) => `${key}: ${str(value)}`)
@@ -155,7 +364,7 @@ const args = (values: Record<string, string>) =>
 export const jobApi = createApi({
   reducerPath: 'jobApi',
   baseQuery: authorizedQuery,
-  tagTypes: ['Skill', 'Poc'],
+  tagTypes: ['Skill', 'Poc', 'Job'],
   endpoints: builder => {
     // For the lists that are just an id and a name.
     const lookup = <Arg extends Record<string, string>>(
@@ -409,7 +618,11 @@ export const jobApi = createApi({
         `,
         transformResponse: (res: {
           withAuth: { listJobDescription: StandardDescription[] };
-        }) => res.withAuth.listJobDescription,
+        }) =>
+          res.withAuth.listJobDescription.map(item => ({
+            ...item,
+            description: cleanText(item.description),
+          })),
       }),
 
       // Written by AI on the server.
@@ -431,30 +644,30 @@ export const jobApi = createApi({
         `,
         transformResponse: (res: {
           withAuth: { generateJD: { jobDescription: string | null } | null };
-        }) => res.withAuth.generateJD?.jobDescription ?? '',
+        }) => cleanText(res.withAuth.generateJD?.jobDescription),
       }),
 
       // One request that prices every job, then adds them up.
       jobCost: builder.query<JobCost, CostRequest>({
         query:
           ({ choices, jobs }) =>
-          token =>
-            gql`
+            token =>
+              gql`
           query {
             withAuth(token: ${token}) {
               ${jobs
-                .map(
-                  (job, index) => `job${index}: getMiniJobCostV1(
+                  .map(
+                    (job, index) => `job${index}: getMiniJobCostV1(
                     ${args(choices)},
                     maxRate: ${job.rate},
                     applicants: ${job.applicants},
-                    days: 1,
+                    days: ${job.days ?? 1},
                     startTime: ${str(job.startTime)},
                     endTime: ${str(job.endTime)},
                     duration: ${job.hours}
                   ) { hospital margin gst total marginPercentage }`,
-                )
-                .join('\n')}
+                  )
+                  .join('\n')}
             }
           }
         `,
@@ -505,17 +718,209 @@ export const jobApi = createApi({
           }
         `,
         transformResponse: (res: { withAuth: { listPostedJobs: PostedJob[] } }) =>
-          [...res.withAuth.listPostedJobs].sort(
-            (a, b) => Number(b.createdAt) - Number(a.createdAt),
-          ),
+          res.withAuth.listPostedJobs
+            .map(job => ({ ...job, jobDescription: cleanText(job.jobDescription) }))
+            .sort((a, b) => Number(b.createdAt) - Number(a.createdAt)),
+      }),
+
+      openJobs: builder.infiniteQuery<OpenJob[], JobFilters, number>({
+        infiniteQueryOptions: paging,
+        query:
+          ({ queryArg, pageParam }) =>
+            token =>
+              gql`
+          query {
+            withAuth(token: ${token}) {
+              listMiniJobs(${listArgs(queryArg, pageParam)}) {
+                id
+                code
+                specialization
+                start
+                end
+                campDuty
+                applications
+                filled
+                shiftHours
+                maxRate
+                updatedBy
+                updatedAt
+              }
+            }
+          }
+        `,
+        transformResponse: (res: { withAuth: { listMiniJobs: ServerJob[] } }) =>
+          res.withAuth.listMiniJobs.map(toOpenJob),
+        providesTags: ['Job'],
+      }),
+
+      applications: builder.infiniteQuery<
+        JobApplication[],
+        JobFilters & { type: ApplicationType },
+        number
+      >({
+        infiniteQueryOptions: paging,
+        query:
+          ({ queryArg, pageParam }) =>
+            token =>
+              gql`
+          query {
+            withAuth(token: ${token}) {
+              listMiniJobApplications(
+                type: ${queryArg.type},
+                ${listArgs(queryArg, pageParam)}
+              ) {
+                id
+                status
+                professional {
+                  name { full }
+                }
+                job {
+                  code
+                  specialization
+                  professionalType
+                  start
+                  end
+                  campDuty
+                  applications
+                  filled
+                  maxRate
+                }
+              }
+            }
+          }
+        `,
+        transformResponse: (res: {
+          withAuth: { listMiniJobApplications: ServerApplication[] };
+        }) => res.withAuth.listMiniJobApplications.map(toApplication),
+        providesTags: ['Job'],
+      }),
+
+      jobDetails: builder.query<JobDetails, string>({
+        providesTags: ['Job'],
+        query: id => token =>
+          gql`
+          query {
+            withAuth(token: ${token}) {
+              getJob(id: ${str(id)}) {
+                branch { id }
+                department { id }
+                candidateType { id name }
+                qualification { id name }
+                specialization { id name }
+                numExperience { id name }
+                numberOfDays
+              }
+            }
+          }
+        `,
+        transformResponse: (res: { withAuth: { getJob: ServerJobDetails } }) => {
+          const job = res.withAuth.getJob;
+          return {
+            choices: {
+              branch: job.branch?.id ?? '',
+              department: job.department?.id ?? '',
+              profession: job.candidateType?.id ?? '',
+              qualification: job.qualification?.id ?? '',
+              specialization: job.specialization?.id ?? '',
+              experience: job.numExperience?.id ?? '',
+            },
+            professionName: job.candidateType?.name ?? '',
+            days: job.numberOfDays || 1,
+          };
+        },
+      }),
+
+      // Changes a live job.
+      updateJob: builder.mutation<
+        { success: boolean | null; message: string | null },
+        JobChanges
+      >({
+        query:
+          ({ jobId, startDate, startTime, ...numbers }) =>
+            token =>
+              gql`
+          mutation {
+            mutationWithAuth(token: ${token}) {
+              update {
+                updateJobNew(
+                  jobId: ${str(jobId)}
+                  ${startDate ? `, startDate: ${str(startDate)}` : ''}
+                  ${startTime ? `, startTime: ${str(startTime)}` : ''}
+                  ${Object.entries(numbers)
+                  .map(([key, value]) => `, ${key}: ${value}`)
+                  .join('')}
+                ) {
+                  success
+                  message
+                }
+              }
+            }
+          }
+        `,
+        transformResponse: (res: {
+          mutationWithAuth: {
+            update: {
+              updateJobNew: { success: boolean | null; message: string | null };
+            };
+          };
+        }) => res.mutationWithAuth.update.updateJobNew,
+        invalidatesTags: ['Job'],
+      }),
+
+      // Cannot be undone.
+      cancelJob: builder.mutation<boolean, CancelRequest>({
+        query:
+          ({ job, keepAccepted, reason, comment }) =>
+            token => {
+              const operation = keepAccepted ? 'keepMiniJobOffers' : 'revokeMiniJobOffers';
+              return gql`
+          mutation {
+            mutationWithAuth(token: ${token}) {
+              update {
+                ${operation}(
+                  job: ${str(job)},
+                  rejectReason: ${str(reason)},
+                  comment: ${str(comment)},
+                  revoke: ${str(keepAccepted ? 'Pending Position' : 'All Offer')}
+                )
+              }
+            }
+          }
+        `;
+            },
+        transformResponse: (res: {
+          mutationWithAuth: { update: Record<string, boolean | null> };
+        }) => Object.values(res.mutationWithAuth.update)[0] === true,
+        invalidatesTags: ['Job'],
+      }),
+
+      // Removes one professional from a job. Cannot be undone.
+      cancelApplication: builder.mutation<
+        boolean,
+        { application: string; reason: string; comment: string }
+      >({
+        query: values => token =>
+          gql`
+          mutation {
+            mutationWithAuth(token: ${token}) {
+              update {
+                cancelMiniJobApplication(${args(values)})
+              }
+            }
+          }
+        `,
+        transformResponse: (res: {
+          mutationWithAuth: { update: { cancelMiniJobApplication: boolean | null } };
+        }) => res.mutationWithAuth.update.cancelMiniJobApplication === true,
+        invalidatesTags: ['Job'],
       }),
 
       // Creates a real job that professionals can see.
       postJob: builder.mutation<CreatedJob, NewJob>({
         query:
           ({ choices, skills, timing, contact, ...job }) =>
-          token =>
-            gql`
+            token =>
+              gql`
           mutation {
             mutationWithAuth(token: ${token}) {
               fabricate {
@@ -555,6 +960,7 @@ export const jobApi = createApi({
         transformResponse: (res: {
           mutationWithAuth: { fabricate: { postMiniJobV1: CreatedJob } };
         }) => res.mutationWithAuth.fabricate.postMiniJobV1,
+        invalidatesTags: ['Job'],
       }),
 
       // Credit of one branch. Read through its departments, so that a problem
@@ -580,10 +986,10 @@ export const jobApi = createApi({
           const branch = res.withAuth.listMiniJobDepartments[0]?.branch;
           return branch
             ? {
-                limit: branch.creditLimit,
-                used: branch.utilizedLimit ?? 0,
-                allowedOverrun: branch.creditThresholdPercent ?? 0,
-              }
+              limit: branch.creditLimit,
+              used: branch.utilizedLimit ?? 0,
+              allowedOverrun: branch.creditThresholdPercent ?? 0,
+            }
             : null;
         },
       }),
@@ -611,6 +1017,12 @@ export const {
   useLazyBranchCreditQuery,
   usePostedJobsQuery,
   usePostJobMutation,
+  useOpenJobsInfiniteQuery,
+  useApplicationsInfiniteQuery,
+  useJobDetailsQuery,
+  useUpdateJobMutation,
+  useCancelJobMutation,
+  useCancelApplicationMutation,
   useLazyOrganizationUsersQuery,
   useLazySkillsQuery,
 } = jobApi;

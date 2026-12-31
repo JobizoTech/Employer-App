@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { colors, radius, sizes } from '@/theme';
 import { AppText } from './AppText';
 
-type Variant = 'primary' | 'navy' | 'secondary';
+type Variant = 'primary' | 'navy' | 'secondary' | 'danger';
 
 type Props = {
   label: string;
@@ -19,7 +19,12 @@ export function Button({
   loading,
   disabled,
 }: Props) {
-  const textColor = variant === 'secondary' ? colors.ink : colors.onDark;
+  const textColor =
+    variant === 'secondary'
+      ? colors.ink
+      : variant === 'danger'
+      ? colors.crit
+      : colors.onDark;
 
   return (
     <Pressable
@@ -63,6 +68,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
   },
+  danger: { backgroundColor: colors.critBg },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.4 },
 });

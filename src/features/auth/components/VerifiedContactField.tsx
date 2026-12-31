@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import {
   useController,
@@ -112,6 +113,13 @@ type OtpCardProps = {
 function OtpCard({ destination, verification }: OtpCardProps) {
   const { code, setCode, message, blocked, expiresIn, resendIn, canResend } =
     verification;
+
+  useEffect(() => {
+    if (code.length === OTP_LENGTH && !verification.busy) {
+      verification.verify();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
 
   return (
     <View style={styles.card}>

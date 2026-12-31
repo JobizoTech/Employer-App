@@ -14,6 +14,7 @@ export const colors = {
   surface: '#FFFFFF',
   onDark: '#FFFFFF',
   onDarkMuted: 'rgba(255,255,255,0.86)',
+  cancelled: '#5E5E5E',
   good: '#1E8E5A',
   goodBg: '#E3F5EC',
   warn: '#9A6212',
