@@ -1,8 +1,9 @@
-export { AppHeader } from './AppHeader';
+export { AppHeader, BellButton, ProfileButton } from './AppHeader';
 export { AppText } from './AppText';
 export { Button } from './Button';
 export { ComingSoon } from './ComingSoon';
 export { DateField } from './DateField';
+export { Dialog } from './Dialog';
 export { EmptyState } from './EmptyState';
 export { ErrorBanner } from './ErrorBanner';
 export { FieldError, FormField } from './FormField';
@@ -12,6 +13,7 @@ export { RadioGroup } from './RadioGroup';
 export { Screen } from './Screen';
 export { SegmentedControl } from './SegmentedControl';
 export { SelectField, type SelectOption } from './SelectField';
+export { SplashVideo } from './SplashVideo';
 export { StepProgress } from './StepProgress';
 export { TextField, type TextFieldProps } from './TextField';
 export { TextLink } from './TextLink';

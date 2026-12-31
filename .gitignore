@@ -113,6 +113,8 @@ vite.config.ts.timestamp-*
 android/.gradle/
 android/build/
 android/app/build/
+android/app/.cxx/
+android/.kotlin/
 android/local.properties
 
 ios/build/

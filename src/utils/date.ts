@@ -31,6 +31,10 @@ export const nowInIndia = () => Math.floor(Date.now() / 60000) + INDIA_OFFSET_MI
 
 export const todayISO = () => fromMinutes(nowInIndia()).date;
 
+/** A server timestamp (milliseconds) as a date and time in India. */
+export const fromTimestamp = (timestamp: number) =>
+  fromMinutes(timestamp / 60000 + INDIA_OFFSET_MINUTES);
+
 export const hasStarted = (date: string, time: string) =>
   toMinutes(date, time) <= nowInIndia();
 
