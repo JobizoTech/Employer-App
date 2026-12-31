@@ -6,7 +6,10 @@ import { useNavigation } from '@react-navigation/native';
 import { useDispatch } from 'react-redux';
 import { JobsScreen } from '@/features/jobs/screens/JobsScreen';
 import { AppHeader, ComingSoon, Screen } from '@/shared/components';
+import { ShiftLogsScreen } from '@/features/shiftLogs/screens/ShiftLogsScreen';
+import { usePendingCount } from '@/features/shiftLogs/usePendingCount';
 import { jobApi } from '@/redux/apiSlices/jobApi';
+import { shiftLogApi } from '@/redux/apiSlices/shiftLogApi';
 import { clearSession } from '@/shared/session';
 import { TabBar } from './TabBar';
 import type { ScreenProps, TabParamList } from './types';
@@ -20,10 +23,6 @@ function DashboardTab() {
   return <PlaceholderTab title="Dashboard" />;
 }
 
-function ShiftLogsTab() {
-  return <PlaceholderTab title="Shift Logs" />;
-}
-
 function ProfileTab() {
   const navigation = useNavigation<ScreenProps<'Main'>['navigation']>();
 
@@ -33,6 +32,7 @@ function ProfileTab() {
     await clearSession();
     // The next user must not see this user's cached lists.
     dispatch(jobApi.util.resetApiState());
+    dispatch(shiftLogApi.util.resetApiState());
     navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
   };
 
@@ -57,6 +57,8 @@ function PlaceholderTab({ title, ...action }: PlaceholderProps) {
 const NoScreen = () => null;
 
 export function MainTabs({ navigation }: ScreenProps<'Main'>) {
+  const pendingShifts = usePendingCount();
+
   return (
     <Tab.Navigator
       initialRouteName="Dashboard"
@@ -80,9 +82,8 @@ export function MainTabs({ navigation }: ScreenProps<'Main'>) {
       />
       <Tab.Screen
         name="ShiftLogs"
-        component={ShiftLogsTab}
-        // Sample number until the shift log API is connected.
-        options={{ title: 'Shift Logs', tabBarBadge: 4 }}
+        component={ShiftLogsScreen}
+        options={{ title: 'Shift Logs', tabBarBadge: pendingShifts || undefined }}
       />
     </Tab.Navigator>
   );

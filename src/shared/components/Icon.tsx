@@ -21,6 +21,15 @@ const PATHS = {
   users:
     'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6',
   bill: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  // Dispute categories.
+  flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  userX: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21a7 7 0 0 1 11-5.7M16 16l5 5M21 16l-5 5',
+  clockPlus: 'M11 20a8 8 0 1 1 0-16 8 8 0 0 1 0 16zM11 8v4l3 2M19 3v6M16 6h6',
+  timer: 'M12 21a8 8 0 1 1 0-16 8 8 0 0 1 0 16zM12 9v4M12 16h.01M9 2h6',
+  thumbDown:
+    'M17 14V3M17 3h3v11h-3l-5 7c-2 0-2-2-2-3l1-4H5a2 2 0 0 1-2-2.3l1.3-7A2 2 0 0 1 6.3 3z',
+  exit: 'M14 4H5v16h9M10 12h11M18 9l3 3-3 3',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
   // Solid icons used by the bottom tab bar.
   home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
   jobs: 'M20 6h-4V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 0h-4V4h4z',

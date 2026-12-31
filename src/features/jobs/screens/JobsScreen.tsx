@@ -21,10 +21,12 @@ import {
 import {
   AppHeader,
   AppText,
+  BellButton,
   Button,
   EmptyState,
   ErrorBanner,
   Icon,
+  ProfileButton,
   TextField,
   TextLink,
   useToast,
@@ -103,24 +105,14 @@ export function JobsScreen() {
         title="Jobs"
         subtitle={counts.Open === '–' ? undefined : `${counts.Open} open`}
         left={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Profile"
+          <ProfileButton
             onPress={() => navigation.navigate('Main', { screen: 'Profile' })}
-            style={styles.avatar}
-          >
-            <Icon name="profile" size={22} color={colors.navy} />
-          </Pressable>
+          />
         }
         right={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Notifications"
+          <BellButton
             onPress={() => navigation.navigate('ComingSoon', { title: 'Notifications' })}
-            style={styles.bell}
-          >
-            <Icon name="bell" color={colors.onDark} />
-          </Pressable>
+          />
         }
       />
 
@@ -456,22 +448,6 @@ function JobList({ tab, filters, onClearFilters, onCancelled }: ListProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  avatar: {
-    width: sizes.touch,
-    height: sizes.touch,
-    borderRadius: sizes.touch / 2,
-    borderWidth: 2,
-    borderColor: colors.good,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-  },
-  bell: {
-    width: sizes.touch,
-    height: sizes.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   tabs: {
     flexDirection: 'row',
     marginHorizontal: spacing.xl,

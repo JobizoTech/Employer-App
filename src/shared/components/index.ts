@@ -1,4 +1,4 @@
-export { AppHeader } from './AppHeader';
+export { AppHeader, BellButton, ProfileButton } from './AppHeader';
 export { AppText } from './AppText';
 export { Button } from './Button';
 export { ComingSoon } from './ComingSoon';
