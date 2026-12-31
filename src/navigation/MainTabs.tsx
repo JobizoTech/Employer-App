@@ -6,9 +6,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { SideMenu } from '@/features/profile/components/SideMenu';
-import { MenuButton, MenuContext } from '@/features/profile/menu';
+import { HomeHeader, MenuContext } from '@/features/profile/menu';
 import { JobsScreen } from '@/features/jobs/screens/JobsScreen';
-import { AppHeader, ComingSoon, Screen } from '@/shared/components';
+import { ComingSoon, Screen } from '@/shared/components';
 import { ShiftLogsScreen } from '@/features/shiftLogs/screens/ShiftLogsScreen';
 import { usePendingCount } from '@/features/shiftLogs/usePendingCount';
 import { jobApi } from '@/redux/apiSlices/jobApi';
@@ -24,16 +24,8 @@ const renderTabBar = (props: BottomTabBarProps) => <TabBar {...props} />;
 
 // Tabs that are not built yet show Coming Soon.
 function DashboardTab() {
-  return <PlaceholderTab title="Dashboard" />;
-}
-
-type PlaceholderProps = {
-  title: string;
-};
-
-function PlaceholderTab({ title }: PlaceholderProps) {
   return (
-    <Screen inTabs header={<AppHeader title={title} left={<MenuButton />} />}>
+    <Screen inTabs header={<HomeHeader />}>
       <ComingSoon />
     </Screen>
   );
