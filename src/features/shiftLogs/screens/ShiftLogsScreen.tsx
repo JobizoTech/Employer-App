@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -36,12 +38,43 @@ import { usePendingCount } from '../usePendingCount';
 // Data older than this is fetched again when the screen is opened.
 const STALE_AFTER = 30_000;
 
+const FILTERS = [
+  {
+    label: 'All Status',
+    approved: '',
+    empty: {
+      title: 'No shift logs yet',
+      text: 'Logs appear after a professional checks in.',
+    },
+  },
+  {
+    label: 'Pending',
+    approved: 'PENDING_APPROVAL',
+    empty: {
+      title: 'All caught up',
+      text: 'No shift logs are waiting for your approval.',
+    },
+  },
+  {
+    label: 'Disputed',
+    approved: 'DISPUTED',
+    empty: { title: 'No disputed logs', text: 'Logs you dispute will show here.' },
+  },
+  {
+    label: 'Approved',
+    approved: 'APPROVED',
+    empty: { title: 'No approved logs yet', text: 'Logs you approve will show here.' },
+  },
+];
+
 export function ShiftLogsScreen() {
   const navigation = useNavigation<ScreenProps<'Main'>['navigation']>();
   const { bottom } = useSafeAreaInsets();
   const toast = useToast();
-  const list = useShiftLogsInfiniteQuery({ approved: '' });
-  const { data, refetch, fulfilledTimeStamp, hasNextPage, isFetching } = list;
+  const [filter, setFilter] = useState(FILTERS[0]);
+  const list = useShiftLogsInfiniteQuery({ approved: filter.approved });
+  // "currentData", so one filter's logs never show under another.
+  const { currentData, refetch, fulfilledTimeStamp, hasNextPage, isFetching } = list;
   const pending = usePendingCount();
   const [refreshing, setRefreshing] = useState(false);
   // The one bottom sheet shows either the details or the dispute form.
@@ -49,8 +82,10 @@ export function ShiftLogsScreen() {
 
   // A shift can move between pages while scrolling, so drop repeats.
   const logs = useMemo(
-    () => [...new Map((data?.pages.flat() ?? []).map(log => [log.id, log])).values()],
-    [data],
+    () => [
+      ...new Map((currentData?.pages.flat() ?? []).map(log => [log.id, log])).values(),
+    ],
+    [currentData],
   );
 
   const loadedAt = useRef(fulfilledTimeStamp);
@@ -129,7 +164,7 @@ export function ShiftLogsScreen() {
   );
 
   const empty = () => {
-    if (isFetching) {
+    if (isFetching && !currentData) {
       return (
         <View style={styles.skeletons}>
           {[0, 1, 2].map(key => (
@@ -146,12 +181,7 @@ export function ShiftLogsScreen() {
         </>
       );
     }
-    return (
-      <EmptyState
-        title="No shift logs yet"
-        text="Logs appear after a professional checks in."
-      />
-    );
+    return <EmptyState {...filter.empty} />;
   };
 
   const footer = () => {
@@ -191,20 +221,37 @@ export function ShiftLogsScreen() {
           />
         }
       />
-      {/* Only "All" for now. Pending, Disputed and Approved come later. */}
-      <View style={styles.chips}>
-        <View
-          accessibilityRole="tab"
-          accessibilityState={{ selected: true }}
-          style={styles.chip}
-        >
-          <AppText size={13} weight="semibold" color={colors.onDark}>
-            All
-          </AppText>
-        </View>
-      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.filters}
+        contentContainerStyle={styles.chips}
+      >
+        {FILTERS.map(item => {
+          const selected = item.label === filter.label;
+          return (
+            <Pressable
+              key={item.label}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              onPress={() => setFilter(item)}
+              style={[styles.chip, selected && styles.selected]}
+            >
+              <AppText
+                size={13}
+                weight="semibold"
+                color={selected ? colors.onDark : colors.muted}
+              >
+                {item.label}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
       <FlatList
+        // Each filter starts at its own top.
+        key={filter.label}
         data={logs}
         keyExtractor={log => log.id}
         renderItem={renderItem}
@@ -241,18 +288,22 @@ export function ShiftLogsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  chips: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xl,
-    paddingTop: 12,
-  },
+  // Keeps its full height; the list below would squeeze it and cut the capsules.
+  filters: { flexGrow: 0, flexShrink: 0 },
+  chips: { gap: spacing.sm, paddingHorizontal: spacing.xl, paddingTop: 12 },
   chip: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: 18,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
     borderRadius: 999,
+    backgroundColor: colors.surface,
+  },
+  selected: {
+    borderColor: colors.navy,
     backgroundColor: colors.navy,
+    experimental_backgroundImage: `linear-gradient(135deg, ${colors.navy}, ${colors.blue})`,
   },
   list: { gap: 12, paddingTop: 12, paddingHorizontal: spacing.xl },
   skeletons: { gap: 12 },

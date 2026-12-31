@@ -118,6 +118,7 @@ function OtpCard({ destination, verification }: OtpCardProps) {
     if (code.length === OTP_LENGTH && !verification.busy) {
       verification.verify();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
   return (
