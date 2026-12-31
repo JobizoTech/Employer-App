@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import type { ScreenProps } from '@/navigation/types';
 import {
   AppHeader,
@@ -48,6 +48,13 @@ export function OtpLoginScreen({ navigation, route }: ScreenProps<'OtpLogin'>) {
       showLoginError(error, setServerError);
     }
   });
+
+  const code = useWatch({ control, name: 'code' });
+  useEffect(() => {
+    if (code.length === OTP_LENGTH && !formState.isSubmitting) {
+      submit();
+    }
+  }, [code]);
 
   const resend = async () => {
     try {
