@@ -13,6 +13,7 @@ export { RadioGroup } from './RadioGroup';
 export { Screen } from './Screen';
 export { SegmentedControl } from './SegmentedControl';
 export { SelectField, type SelectOption } from './SelectField';
+export { SplashVideo } from './SplashVideo';
 export { StepProgress } from './StepProgress';
 export { TextField, type TextFieldProps } from './TextField';
 export { TextLink } from './TextLink';
