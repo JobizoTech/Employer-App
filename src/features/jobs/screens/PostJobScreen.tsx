@@ -52,7 +52,7 @@ const STEPS = [
   { title: 'Cost Details', action: 'Post a Job!' },
 ];
 
-export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
+export function PostJobScreen({ navigation, route }: ScreenProps<'PostJob'>) {
   const [context] = useState(() => ({} as { rules?: JobRules }));
   const form = useForm({
     context,
@@ -73,7 +73,7 @@ export function PostJobScreen({ navigation }: ScreenProps<'PostJob'>) {
   const [submitting, setSubmitting] = useState(false);
   // Set at once, so a second tap cannot post the same jobs again.
   const busy = useRef(false);
-  const [showPrevious, setShowPrevious] = useState(false);
+  const [showPrevious, setShowPrevious] = useState(!!route.params?.showPrevious);
   const toast = useToast();
   const { title, action } = STEPS[step];
   const first = step === 0;

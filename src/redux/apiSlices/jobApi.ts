@@ -205,9 +205,7 @@ type ServerApplication = {
   } | null;
 };
 
-
 export type JobDetails = {
-
   choices: Record<
     | 'branch'
     | 'department'
@@ -291,13 +289,11 @@ const toOpenJob = (job: ServerJob): OpenJob => {
   };
 };
 
-
 const toWords = (text: string) =>
   text
     .toLowerCase()
     .replace(/_/g, ' ')
     .replace(/\b\w/g, letter => letter.toUpperCase());
-
 
 const toApplication = ({
   id,
@@ -324,7 +320,6 @@ const toApplication = ({
 };
 
 type JobFilters = { search: string; branch: string };
-
 
 const listArgs = ({ search, branch }: JobFilters, page: number) =>
   [
@@ -651,13 +646,13 @@ export const jobApi = createApi({
       jobCost: builder.query<JobCost, CostRequest>({
         query:
           ({ choices, jobs }) =>
-            token =>
-              gql`
+          token =>
+            gql`
           query {
             withAuth(token: ${token}) {
               ${jobs
-                  .map(
-                    (job, index) => `job${index}: getMiniJobCostV1(
+                .map(
+                  (job, index) => `job${index}: getMiniJobCostV1(
                     ${args(choices)},
                     maxRate: ${job.rate},
                     applicants: ${job.applicants},
@@ -666,8 +661,8 @@ export const jobApi = createApi({
                     endTime: ${str(job.endTime)},
                     duration: ${job.hours}
                   ) { hospital margin gst total marginPercentage }`,
-                  )
-                  .join('\n')}
+                )
+                .join('\n')}
             }
           }
         `,
@@ -687,6 +682,7 @@ export const jobApi = createApi({
 
       // Newest first. The server has no paging for this list.
       postedJobs: builder.query<PostedJob[], void>({
+        providesTags: ['Job'],
         query: () => token =>
           gql`
           query {
@@ -727,8 +723,8 @@ export const jobApi = createApi({
         infiniteQueryOptions: paging,
         query:
           ({ queryArg, pageParam }) =>
-            token =>
-              gql`
+          token =>
+            gql`
           query {
             withAuth(token: ${token}) {
               listMiniJobs(${listArgs(queryArg, pageParam)}) {
@@ -761,8 +757,8 @@ export const jobApi = createApi({
         infiniteQueryOptions: paging,
         query:
           ({ queryArg, pageParam }) =>
-            token =>
-              gql`
+          token =>
+            gql`
           query {
             withAuth(token: ${token}) {
               listMiniJobApplications(
@@ -837,8 +833,8 @@ export const jobApi = createApi({
       >({
         query:
           ({ jobId, startDate, startTime, ...numbers }) =>
-            token =>
-              gql`
+          token =>
+            gql`
           mutation {
             mutationWithAuth(token: ${token}) {
               update {
@@ -847,8 +843,8 @@ export const jobApi = createApi({
                   ${startDate ? `, startDate: ${str(startDate)}` : ''}
                   ${startTime ? `, startTime: ${str(startTime)}` : ''}
                   ${Object.entries(numbers)
-                  .map(([key, value]) => `, ${key}: ${value}`)
-                  .join('')}
+                    .map(([key, value]) => `, ${key}: ${value}`)
+                    .join('')}
                 ) {
                   success
                   message
@@ -871,9 +867,9 @@ export const jobApi = createApi({
       cancelJob: builder.mutation<boolean, CancelRequest>({
         query:
           ({ job, keepAccepted, reason, comment }) =>
-            token => {
-              const operation = keepAccepted ? 'keepMiniJobOffers' : 'revokeMiniJobOffers';
-              return gql`
+          token => {
+            const operation = keepAccepted ? 'keepMiniJobOffers' : 'revokeMiniJobOffers';
+            return gql`
           mutation {
             mutationWithAuth(token: ${token}) {
               update {
@@ -887,7 +883,7 @@ export const jobApi = createApi({
             }
           }
         `;
-            },
+          },
         transformResponse: (res: {
           mutationWithAuth: { update: Record<string, boolean | null> };
         }) => Object.values(res.mutationWithAuth.update)[0] === true,
@@ -919,8 +915,8 @@ export const jobApi = createApi({
       postJob: builder.mutation<CreatedJob, NewJob>({
         query:
           ({ choices, skills, timing, contact, ...job }) =>
-            token =>
-              gql`
+          token =>
+            gql`
           mutation {
             mutationWithAuth(token: ${token}) {
               fabricate {
@@ -986,10 +982,10 @@ export const jobApi = createApi({
           const branch = res.withAuth.listMiniJobDepartments[0]?.branch;
           return branch
             ? {
-              limit: branch.creditLimit,
-              used: branch.utilizedLimit ?? 0,
-              allowedOverrun: branch.creditThresholdPercent ?? 0,
-            }
+                limit: branch.creditLimit,
+                used: branch.utilizedLimit ?? 0,
+                allowedOverrun: branch.creditThresholdPercent ?? 0,
+              }
             : null;
         },
       }),

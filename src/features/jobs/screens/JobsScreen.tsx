@@ -1,4 +1,9 @@
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,7 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/features/auth/api/errors';
-import type { ScreenProps } from '@/navigation/types';
+import type { ScreenProps, TabParamList } from '@/navigation/types';
 import { MenuButton } from '@/features/profile/menu';
 import {
   useApplicationsInfiniteQuery,
@@ -71,6 +76,13 @@ const EDIT_CUTOFF = 40 * 60 * 1000;
 export function JobsScreen() {
   const navigation = useNavigation<ScreenProps<'Main'>['navigation']>();
   const [tab, setTab] = useState<Tab>('Open');
+  const { params } = useRoute<RouteProp<TabParamList, 'Jobs'>>();
+  // Every visit from the Dashboard brings new params, even for the same tab.
+  useEffect(() => {
+    if (params?.tab) {
+      setTab(params.tab);
+    }
+  }, [params]);
   const [text, setText] = useState('');
   const [filters, setFilters] = useState(NO_FILTERS);
   const [filtering, setFiltering] = useState(false);
