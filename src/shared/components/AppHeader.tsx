@@ -6,8 +6,10 @@ import { AppText } from './AppText';
 import { Icon } from './Icon';
 
 type Props = {
-  title: string;
+  title?: string;
   subtitle?: string;
+
+  children?: ReactNode;
   onBack?: () => void;
   onClose?: () => void;
   /** Shown at the sides of the title, in place of back or close. */
@@ -15,7 +17,15 @@ type Props = {
   right?: ReactNode;
 };
 
-export function AppHeader({ title, subtitle, onBack, onClose, left, right }: Props) {
+export function AppHeader({
+  title,
+  subtitle,
+  children,
+  onBack,
+  onClose,
+  left,
+  right,
+}: Props) {
   const { top } = useSafeAreaInsets();
   const onLeave = onClose ?? onBack;
 
@@ -35,19 +45,23 @@ export function AppHeader({ title, subtitle, onBack, onClose, left, right }: Pro
         )}
       </View>
       <View style={styles.titles}>
-        <AppText
-          accessibilityRole="header"
-          size={18}
-          weight="bold"
-          color={colors.onDark}
-          center
-        >
-          {title}
-        </AppText>
-        {subtitle && (
-          <AppText size={12} weight="medium" color={colors.onDarkMuted} center>
-            {subtitle}
-          </AppText>
+        {children ?? (
+          <>
+            <AppText
+              accessibilityRole="header"
+              size={18}
+              weight="bold"
+              color={colors.onDark}
+              center
+            >
+              {title}
+            </AppText>
+            {subtitle && (
+              <AppText size={12} weight="medium" color={colors.onDarkMuted} center>
+                {subtitle}
+              </AppText>
+            )}
+          </>
         )}
       </View>
       <View style={styles.side}>{right}</View>
@@ -75,7 +89,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    paddingBottom: 16,
+    paddingBottom: 18,
     backgroundColor: colors.blue,
     borderBottomLeftRadius: radius.header,
     borderBottomRightRadius: radius.header,
