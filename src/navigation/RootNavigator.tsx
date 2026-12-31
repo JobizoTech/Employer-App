@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { CompanyScreen } from '@/features/auth/screens/CompanyScreen';
@@ -8,6 +8,7 @@ import { RegisterScreen } from '@/features/auth/screens/RegisterScreen';
 import { SetPasswordScreen } from '@/features/auth/screens/SetPasswordScreen';
 import { WelcomeScreen } from '@/features/auth/screens/WelcomeScreen';
 import { PostJobScreen } from '@/features/jobs/screens/PostJobScreen';
+import { SplashVideo } from '@/shared/components';
 import { ComingSoonScreen } from '@/shared/screens/ComingSoonScreen';
 import { hasSession } from '@/shared/session';
 import { MainTabs } from './MainTabs';
@@ -20,12 +21,16 @@ const SIGNED_IN_STATE = { routes: [{ name: 'Main' }] };
 export function RootNavigator() {
   const [signedIn, setSignedIn] = useState<boolean>();
 
+  const [splashDone, setSplashDone] = useState(false);
+  const endSplash = useCallback(() => setSplashDone(true), []);
+
+  // Checked while the splash video plays.
   useEffect(() => {
     hasSession().then(setSignedIn);
   }, []);
 
-  if (signedIn === undefined) {
-    return null;
+  if (!splashDone || signedIn === undefined) {
+    return <SplashVideo onDone={endSplash} />;
   }
 
   return (

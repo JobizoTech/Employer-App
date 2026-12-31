@@ -55,7 +55,46 @@ export function AppHeader({ title, subtitle, onBack, onClose, left, right }: Pro
   );
 }
 
+type ButtonProps = { onPress: () => void };
+
+/** The round profile button at the left of a tab's header. */
+export function ProfileButton({ onPress }: ButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Profile"
+      onPress={onPress}
+      style={styles.avatar}
+    >
+      <Icon name="profile" size={22} color={colors.navy} />
+    </Pressable>
+  );
+}
+
+export function BellButton({ onPress }: ButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Notifications"
+      onPress={onPress}
+      style={styles.back}
+    >
+      <Icon name="bell" color={colors.onDark} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  avatar: {
+    width: sizes.touch,
+    height: sizes.touch,
+    borderRadius: sizes.touch / 2,
+    borderWidth: 2,
+    borderColor: colors.good,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
