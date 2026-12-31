@@ -2,7 +2,12 @@ import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { errorMessage } from '@/features/auth/api/errors';
-import { useCancelJobMutation, type OpenJob } from '@/redux/apiSlices/jobApi';
+import {
+  useCancelApplicationMutation,
+  useCancelJobMutation,
+  type JobApplication,
+  type OpenJob,
+} from '@/redux/apiSlices/jobApi';
 import {
   AppText,
   BottomSheet,
@@ -24,18 +29,38 @@ const REASONS = [
   'Others',
 ].map(reason => ({ value: reason, label: reason }));
 
-type Props = { job: OpenJob; onClose: () => void };
+/** A whole open job, or one professional on an accepted or ongoing job. */
+export type CancelTarget =
+  | { job: OpenJob }
+  | { application: JobApplication; kind: 'Accepted' | 'Ongoing' };
 
-export function CancelJobSheet({ job, onClose }: Props) {
+type Props = {
+  target: CancelTarget;
+  onClose: () => void;
+  /** Called after a professional was cancelled. */
+  onCancelled: () => void;
+};
+
+export function CancelJobSheet({ target, onClose, onCancelled }: Props) {
   const [reason, setReason] = useState('');
   const [comment, setComment] = useState('');
   const [scope, setScope] = useState<'all' | 'pending'>('pending');
   const [errors, setErrors] = useState<{ reason?: string; comment?: string }>({});
-  const [cancelJob, { isLoading }] = useCancelJobMutation();
+  const [cancelJob, jobRequest] = useCancelJobMutation();
+  const [cancelApplication, applicationRequest] = useCancelApplicationMutation();
+  const isLoading = jobRequest.isLoading || applicationRequest.isLoading;
   const toast = useToast();
 
   // With someone already accepted, the employer chooses what to cancel.
-  const hasAccepted = job.filled > 0;
+  const job = 'job' in target ? target.job : undefined;
+  const hasAccepted = !!job && job.filled > 0;
+  const title = 'job' in target ? 'Open' : target.kind;
+  const about =
+    'job' in target
+      ? `Job ID ${target.job.code}`
+      : [target.application.name, `Job ID ${target.application.code}`]
+          .filter(Boolean)
+          .join(' · ');
   const needsComment = reason === 'Others';
   // Closing while the request is out would hide the result.
   const close = () => {
@@ -47,7 +72,10 @@ export function CancelJobSheet({ job, onClose }: Props) {
   const confirm = async () => {
     const found = {
       reason: reason ? undefined : 'Please select one reason',
-      comment: needsComment && !comment.trim() ? 'Please enter a comment' : undefined,
+      comment:
+        needsComment && comment.trim().length < 8
+          ? 'Please provide a comment of at least 8 characters'
+          : undefined,
     };
     setErrors(found);
     if (found.reason || found.comment) {
@@ -55,18 +83,28 @@ export function CancelJobSheet({ job, onClose }: Props) {
     }
     const keepAccepted = hasAccepted && scope === 'pending';
     try {
-      const done = await cancelJob({
-        job: job.id,
-        keepAccepted,
-        reason,
-        comment: comment.trim(),
-      }).unwrap();
+      const details = { reason, comment: comment.trim() };
+      const done = await ('job' in target
+        ? cancelJob({ job: target.job.id, keepAccepted, ...details })
+        : cancelApplication({ application: target.application.id, ...details })
+      ).unwrap();
       if (!done) {
         Alert.alert('Could not cancel the job', 'The server did not cancel it.');
         return;
       }
-      toast(keepAccepted ? 'Unfilled positions cancelled' : `Job ${job.code} cancelled`);
-      onClose();
+      if ('job' in target) {
+        toast(
+          keepAccepted
+            ? 'Unfilled positions cancelled'
+            : `Job ${target.job.code} cancelled`,
+        );
+        onClose();
+      } else {
+        const { name, code } = target.application;
+        toast(`${name ?? 'Professional'} cancelled for ${code}`);
+        onClose();
+        onCancelled();
+      }
     } catch (error) {
       const { noReply } = error as { noReply?: boolean };
       Alert.alert(
@@ -93,14 +131,16 @@ export function CancelJobSheet({ job, onClose }: Props) {
           </Svg>
         </View>
         <AppText size={18} weight="bold" center>
-          Cancel Open Job
+          Cancel {title} Job
         </AppText>
         <AppText size={13} color={colors.muted} center>
-          Are you sure you want to cancel this open job? This action cannot be undone.
-          {'\n'}Job ID {job.code}
+          Are you sure you want to cancel this {title.toLowerCase()} job? This action
+          cannot be undone.
+          {'\n'}
+          {about}
         </AppText>
 
-        {hasAccepted && (
+        {job && hasAccepted && (
           <FormField label={`What to cancel? (${job.filled} already accepted)`}>
             <RadioGroup
               options={[
