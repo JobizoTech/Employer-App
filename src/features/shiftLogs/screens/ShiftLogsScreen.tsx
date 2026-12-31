@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/features/auth/api/errors';
 import type { ScreenProps } from '@/navigation/types';
+import { MenuButton } from '@/features/profile/menu';
 import {
   useReviewShiftMutation,
   useShiftLogsInfiniteQuery,
@@ -25,7 +26,6 @@ import {
   Button,
   EmptyState,
   ErrorBanner,
-  ProfileButton,
   TextLink,
   useToast,
 } from '@/shared/components';
@@ -210,11 +210,7 @@ export function ShiftLogsScreen() {
             ? 'Nothing pending'
             : `${pending} pending approval`
         }
-        left={
-          <ProfileButton
-            onPress={() => navigation.navigate('Main', { screen: 'Profile' })}
-          />
-        }
+        left={<MenuButton />}
         right={
           <BellButton
             onPress={() => navigation.navigate('ComingSoon', { title: 'Notifications' })}

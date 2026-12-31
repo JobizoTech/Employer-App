@@ -98,7 +98,7 @@ Rules we follow:
 | Register | Name, email and phone (both verified by code), terms |
 | Company | Company name, type, city, role, website, then registers |
 | Coming Soon | Placeholder for features not built yet |
-| Bottom bar | Profile, Jobs, Dashboard, Post a Job, Shift Logs. Post a Job, Jobs and Shift Logs are built; Profile has Log out |
+| Bottom bar | Profile, Jobs, Dashboard, Post a Job, Shift Logs. Post a Job, Jobs and Shift Logs are built; Profile opens the side menu |
 | Post a Job, steps 1 to 6 | All steps and the success screen. Step 1 lists come from the server; jobs are posted to the server |
 
 ### Login flow
@@ -247,7 +247,7 @@ Asks for a reason (a comment too for "Others"). If someone has already accepted,
 
 `features/shiftLogs/`: `ShiftLogsScreen`, `ShiftLogCard`, `ShiftLogDetails` and `DisputeForm`. The API is in `redux/apiSlices/shiftLogApi.ts`. The design is the prototype's final shift log card and dispute sheet.
 
-- Only the **All** list for now. Pending, Disputed and Approved filters, search, branch filters and bulk approve come later.
+- Filter capsules: All Status, Pending (`PENDING_APPROVAL`), Disputed (`DISPUTED`) and Approved (`APPROVED`), filtered by the server. It is **not confirmed** that Approved includes `RESOLVED` shifts. Search, branch filters and bulk approve come later.
 - `listMiniJobShiftLogs`, 10 at a time, paged like the job lists. Times are shown in India time, and "-" when the professional never checked in or out.
 - Statuses: `PENDING_APPROVAL` is "Pending"; `APPROVED` and `RESOLVED` are "Approved"; others are shown in their own words.
 - **Approve** and **Dispute** show only on pending shifts. Both call `updateShiftApprovalStatus`, which the backend made a **query**, although it saves data. `jobId` is the shift log's `id`.
@@ -256,6 +256,16 @@ Asks for a reason (a comment too for "Others"). If someone has already accepted,
 - Tapping a card shows its details, and when it was disputed or approved.
 - The bottom bar badge and the header count pending shifts from the first page, so more than 9 shows as "10+".
 - **Not yet tried with real data.**
+
+### Side menu and Profile Settings
+
+`features/profile/`: `SideMenu`, `MenuButton` (`menu.tsx`), `Avatar` and `ProfileScreen`. The API is in `redux/apiSlices/profileApi.ts`.
+
+- The menu opens from the header's round button and from **Profile** in the bottom bar. It is drawn over the tabs in `MainTabs`.
+- Only **Profile Settings** (also the card at the top) and **Log out** work. The other rows open Coming Soon.
+- Log out asks first, then removes the tokens and cached data. There is no server call.
+- Name, email and phone are **read only**: the server has no way to change them.
+- The photo can be changed (JPG or PNG, under 5 MB, picked with `react-native-image-picker`). It gets an upload link (`getSignedUrl`), sends the file there, then saves it with `updateUser`. **Not yet tried on the server.**
 
 ## 6. API integration
 
@@ -316,6 +326,8 @@ Values are written inside the query text. **Always wrap typed text in `str()`**,
 | useCancelApplicationMutation | cancelMiniJobApplication |
 | useShiftLogsInfiniteQuery | listMiniJobShiftLogs |
 | useReviewShiftMutation | updateShiftApprovalStatus |
+| useProfileQuery | userDetails |
+| useUpdatePhotoMutation | getSignedUrl, updateUser |
 
 ### Backend facts
 
@@ -363,7 +375,7 @@ Values are written inside the query text. **Always wrap typed text in `str()`**,
 - [ ] Ask the backend developer whether typed skills need approval or can be deleted.
 - [ ] Post a Job: the credit box on the cost step.
 - [ ] Try Post a Job steps 2 to 6 on the simulator, especially pickers inside sheets and "Add New POC".
-- [ ] Shift Logs: status filters, search, branch filters and bulk approve. Try approve and dispute on the server.
+- [ ] Shift Logs: search, branch filters and bulk approve. Try approve and dispute on the server.
 - [ ] Dark mode, and the tab bar hiding its labels on scroll (both in the prototype).
 
 ## 9. Change log
@@ -372,6 +384,8 @@ Newest first.
 
 ### 31 December 2026
 
+- Added the side menu, Profile Settings with photo change, and log out with a confirmation.
+- Added the Shift Logs status filters.
 - Added Shift Logs: the All list, details, approve and dispute. The bottom bar badge is now the real pending count.
 - Added the splash screen: a plain blue launch screen, then `src/assets/splash.mp4` (`SplashVideo`, using `react-native-video`) while the login is checked. The video starts and ends on that blue, so keep that if you replace it.
 - Added the app icon. iOS: `Images.xcassets/AppIcon.appiconset`. Android: the `mipmap-*` folders, with an adaptive icon (background `#034585`).
