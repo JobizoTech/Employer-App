@@ -25,9 +25,11 @@ import { PostedJobDetails } from './PostedJobDetails';
 
 type Props = { form: UseFormReturn<PostJobValues>; onClose: () => void };
 
-const rateText = (job: PostedJob) => `₹${(job.maxRate ?? 0).toLocaleString('en-IN')}/hr`;
+export const rateText = (job: PostedJob) =>
+  `₹${(job.maxRate ?? 0).toLocaleString('en-IN')}/hr`;
 
-const professionals = (count: number) => `${count} professional${count === 1 ? '' : 's'}`;
+export const professionals = (count: number) =>
+  `${count} professional${count === 1 ? '' : 's'}`;
 
 /** The day the job was posted, in India time. */
 const postedOn = (job: PostedJob) =>

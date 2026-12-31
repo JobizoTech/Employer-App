@@ -1,5 +1,6 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { Tab } from '@/features/jobs/useJobList';
 import type { AccountValues } from '@/features/auth/validation/schemas';
 
 export type RootStackParamList = {
@@ -10,14 +11,16 @@ export type RootStackParamList = {
   Register: undefined;
   Company: { account: AccountValues };
   Main: NavigatorScreenParams<TabParamList> | undefined;
-  PostJob: undefined;
+  /** "showPrevious" opens the list of earlier jobs to repost. */
+  PostJob: { showPrevious?: boolean } | undefined;
   ProfileSettings: undefined;
   ComingSoon: { title: string };
 };
 
 export type TabParamList = {
   Profile: undefined;
-  Jobs: undefined;
+  /** "tab" opens that status, as when coming from the Dashboard. */
+  Jobs: { tab?: Tab } | undefined;
   Dashboard: undefined;
   PostJobTab: undefined;
   ShiftLogs: undefined;

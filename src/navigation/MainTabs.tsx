@@ -6,9 +6,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { SideMenu } from '@/features/profile/components/SideMenu';
-import { HomeHeader, MenuContext } from '@/features/profile/menu';
+import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
+import { MenuContext } from '@/features/profile/menu';
 import { JobsScreen } from '@/features/jobs/screens/JobsScreen';
-import { ComingSoon, Screen } from '@/shared/components';
 import { ShiftLogsScreen } from '@/features/shiftLogs/screens/ShiftLogsScreen';
 import { usePendingCount } from '@/features/shiftLogs/usePendingCount';
 import { jobApi } from '@/redux/apiSlices/jobApi';
@@ -21,15 +21,6 @@ import type { ScreenProps, TabParamList } from './types';
 const Tab = createBottomTabNavigator<TabParamList>();
 
 const renderTabBar = (props: BottomTabBarProps) => <TabBar {...props} />;
-
-// Tabs that are not built yet show Coming Soon.
-function DashboardTab() {
-  return (
-    <Screen inTabs header={<HomeHeader />}>
-      <ComingSoon />
-    </Screen>
-  );
-}
 
 // "Post a Job" opens a full screen form and "Profile" opens the side menu, so
 // these tabs never show a page of their own.
@@ -76,7 +67,7 @@ export function MainTabs({ navigation }: ScreenProps<'Main'>) {
             }}
           />
           <Tab.Screen name="Jobs" component={JobsScreen} />
-          <Tab.Screen name="Dashboard" component={DashboardTab} />
+          <Tab.Screen name="Dashboard" component={DashboardScreen} />
           <Tab.Screen
             name="PostJobTab"
             component={NoScreen}
