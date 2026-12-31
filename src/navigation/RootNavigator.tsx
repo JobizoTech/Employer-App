@@ -7,6 +7,7 @@ import { OtpLoginScreen } from '@/features/auth/screens/OtpLoginScreen';
 import { RegisterScreen } from '@/features/auth/screens/RegisterScreen';
 import { SetPasswordScreen } from '@/features/auth/screens/SetPasswordScreen';
 import { WelcomeScreen } from '@/features/auth/screens/WelcomeScreen';
+import { ProfileScreen } from '@/features/profile/screens/ProfileScreen';
 import { PostJobScreen } from '@/features/jobs/screens/PostJobScreen';
 import { SplashVideo } from '@/shared/components';
 import { ComingSoonScreen } from '@/shared/screens/ComingSoonScreen';
@@ -51,6 +52,7 @@ export function RootNavigator() {
         <Stack.Screen name="Company" component={CompanyScreen} />
         <Stack.Screen name="Main" component={MainTabs} />
         <Stack.Screen name="PostJob" component={PostJobScreen} />
+        <Stack.Screen name="ProfileSettings" component={ProfileScreen} />
         <Stack.Screen name="ComingSoon" component={ComingSoonScreen} />
       </Stack.Navigator>
     </NavigationContainer>

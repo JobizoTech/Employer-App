@@ -124,3 +124,4 @@ vendor/
 ios/.xcode.env.local
 
 ios/**/xcuserdata/
+.DS_Store

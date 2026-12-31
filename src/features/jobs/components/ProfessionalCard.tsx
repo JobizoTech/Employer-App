@@ -4,6 +4,7 @@ import type { ApplicationType, JobApplication } from '@/redux/apiSlices/jobApi';
 import { AppText } from '@/shared/components';
 import { colors, radius, spacing } from '@/theme';
 import { fromTimestamp, parseDate } from '@/utils/date';
+import { initials } from '@/utils/name';
 import { CardButton, Moment } from './JobCard';
 
 type Props = {
@@ -41,15 +42,6 @@ function progress(start: number, end: number) {
   const today = Math.min(total, Math.max(1, daysFrom(Date.now())));
   return { done, text: `Day ${today} of ${total}` };
 }
-
-const initials = (name: string) =>
-  name
-    .replace(/^Dr\.?\s+/i, '')
-    .split(/\s+/)
-    .map(word => word[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 
 export const ProfessionalCard = memo(function Card({
   item,

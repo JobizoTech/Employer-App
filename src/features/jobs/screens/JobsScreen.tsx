@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/features/auth/api/errors';
 import type { ScreenProps } from '@/navigation/types';
+import { MenuButton } from '@/features/profile/menu';
 import {
   useApplicationsInfiniteQuery,
   useOpenJobsInfiniteQuery,
@@ -26,7 +27,6 @@ import {
   EmptyState,
   ErrorBanner,
   Icon,
-  ProfileButton,
   TextField,
   TextLink,
   useToast,
@@ -104,11 +104,7 @@ export function JobsScreen() {
       <AppHeader
         title="Jobs"
         subtitle={counts.Open === '–' ? undefined : `${counts.Open} open`}
-        left={
-          <ProfileButton
-            onPress={() => navigation.navigate('Main', { screen: 'Profile' })}
-          />
-        }
+        left={<MenuButton />}
         right={
           <BellButton
             onPress={() => navigation.navigate('ComingSoon', { title: 'Notifications' })}

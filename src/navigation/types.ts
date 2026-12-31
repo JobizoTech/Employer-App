@@ -11,6 +11,7 @@ export type RootStackParamList = {
   Company: { account: AccountValues };
   Main: NavigatorScreenParams<TabParamList> | undefined;
   PostJob: undefined;
+  ProfileSettings: undefined;
   ComingSoon: { title: string };
 };
 
